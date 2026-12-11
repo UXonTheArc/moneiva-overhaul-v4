@@ -18,10 +18,10 @@ export type AutomationRow = {
 export const AUTOMATIONS: AutomationRow[] = [
   { id: "osd", name: "Damage report follow-up", desc: "Reads the report, calls the site, then tells claims or the customer", agents: "Email and texts, OS&D check calls", trigger: "New email with an OS&D report", status: "live", last: "Couldn't finish, 7:10 AM", href: "/workflows/damage-report" },
   { id: "phonecheck", name: "OS&D phone check", desc: "Finds a good phone, then calls or texts the driver or dispatcher until someone answers", agents: "OS&D check calls", trigger: "New OS&D file, checked every 15 minutes", status: "live", last: "9 min ago", href: "/workflows/osd-phone-check" },
-  { id: "late", name: "Late load updates", desc: "Gets a new ETA from the carrier and emails the customer", agents: "Carrier check calls, Email and texts", trigger: "Weekdays at 9 AM and 2 PM", status: "live", last: "2 hours ago" },
-  { id: "missed", name: "Missed call follow-up", desc: "Emails callers who left a voicemail after hours", agents: "Inbound phone line, Email and texts", trigger: "Voicemail left after hours", status: "live", draft: true, last: "7:05 AM today" },
-  { id: "latepickup", name: "Late pickup alert", desc: "Emails the dispatcher when a pickup is 2 hours late in Acme", agents: "No agent", trigger: "Pickup 2 hours late in Acme", status: "live", last: "Yesterday, 3:40 PM" },
-  { id: "kpi", name: "Weekly KPI email", desc: "Sends last week's numbers to the team leads", agents: "No agent", trigger: "Mondays at 7 AM", status: "off", last: "Never" },
+  { id: "late", href: "/workflows/late", name: "Late load updates", desc: "Gets a new ETA from the carrier and emails the customer", agents: "Carrier check calls, Email and texts", trigger: "Weekdays at 9 AM and 2 PM", status: "live", last: "2 hours ago" },
+  { id: "missed", href: "/workflows/missed", name: "Missed call follow-up", desc: "Emails callers who left a voicemail after hours", agents: "Inbound phone line, Email and texts", trigger: "Voicemail left after hours", status: "live", draft: true, last: "7:05 AM today" },
+  { id: "latepickup", href: "/workflows/latepickup", name: "Late pickup alert", desc: "Emails the dispatcher when a pickup is 2 hours late in Acme", agents: "No agent", trigger: "Pickup 2 hours late in Acme", status: "live", last: "Yesterday, 3:40 PM" },
+  { id: "kpi", href: "/workflows/kpi", name: "Weekly KPI email", desc: "Sends last week's numbers to the team leads", agents: "No agent", trigger: "Mondays at 7 AM", status: "off", last: "Never" },
   { id: "dedup", name: "Duplicate email test", desc: "Tried merging repeat emails before the Operator read them", agents: "Email and texts", trigger: "New email to service@example.test", status: "archived", last: "Aug 28", archivedOn: "Archived Sep 2 by Taylor Morgan" },
   { id: "holiday", name: "Holiday auto-reply", desc: "Told senders the desk was closed", agents: "No agent", trigger: "Dec 24 to Jan 2", status: "archived", last: "Jan 2", archivedOn: "Archived Jan 3 by Taylor Morgan" },
 ]
@@ -148,3 +148,50 @@ export const SETTINGS: SettingSection[] = [
     { label: "If a run can't finish", value: "Put the report in Inbox and email Jordan Lee", options: ["Put the report in Inbox and email Jordan Lee", "Put the report in Inbox", "Put the report in Inbox and email Taylor Morgan"] },
   ] },
 ]
+
+/** Read-only canvases for the smaller workflows, so every workflow's canvas can be looked at without editing it. */
+export type SimpleStep = { kind: string; title: string; sub: string }
+export type SimpleFlow = { steps: SimpleStep[]; branch?: { question: SimpleStep; yes: SimpleStep[]; no: SimpleStep[]; yesLabel: string; noLabel: string }; tail?: SimpleStep[]; published: string }
+
+export const SIMPLE_FLOWS: Record<string, SimpleFlow> = {
+  late: {
+    published: "Published Sep 22 by Jordan Lee",
+    steps: [
+      { kind: "Starts when", title: "Weekdays at 9 AM and 2 PM", sub: "Finds loads running late in Acme" },
+      { kind: "Agent", title: "Carrier check calls", sub: "Calls each carrier for a new ETA" },
+    ],
+    branch: {
+      question: { kind: "Check", title: "Did the carrier give a new ETA?", sub: "Uses what Carrier check calls saved" },
+      yesLabel: "Got an ETA",
+      noLabel: "No answer",
+      yes: [{ kind: "Agent", title: "The Operator emails the customer", sub: "New ETA and the reason, in your team's words" }],
+      no: [{ kind: "Approval", title: "Dispatcher follows up", sub: "Shows in Inbox with the call summary" }],
+    },
+    tail: [{ kind: "Record", title: "Log to Activity", sub: "The call, the ETA and the email" }],
+  },
+  missed: {
+    published: "Published Oct 1 by Taylor Morgan · Draft changes not live",
+    steps: [
+      { kind: "Starts when", title: "Voicemail left after hours", sub: "On the inbound phone line" },
+      { kind: "Agent", title: "Inbound phone line", sub: "Transcribes the voicemail and finds the caller's account" },
+      { kind: "Agent", title: "The Operator emails the caller", sub: "Confirms the message and when the desk opens" },
+      { kind: "Record", title: "Log to Activity", sub: "The voicemail, transcript and email" },
+    ],
+  },
+  latepickup: {
+    published: "Published Aug 30 by Jordan Lee",
+    steps: [
+      { kind: "Starts when", title: "Pickup 2 hours late in Acme", sub: "Checked every 15 minutes" },
+      { kind: "Action", title: "Email the dispatcher", sub: "Pickup number, shipper and how late it is" },
+      { kind: "Record", title: "Log to Activity", sub: "The alert and who it went to" },
+    ],
+  },
+  kpi: {
+    published: "Never published · Off",
+    steps: [
+      { kind: "Starts when", title: "Mondays at 7 AM", sub: "Once a week" },
+      { kind: "Action", title: "Collect last week's numbers", sub: "From Trends and KPIs" },
+      { kind: "Action", title: "Email the team leads", sub: "A short summary with 4 charts" },
+    ],
+  },
+}

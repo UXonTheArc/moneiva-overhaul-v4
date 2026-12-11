@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Deep } from "@/components/moneiva/view-mode"
 import { ArrowRight, ArrowUpRight, Brain, Workflow } from "lucide-react"
 
 import { KindIcon } from "@/components/moneiva/agents/kind-icon"
@@ -101,6 +102,7 @@ export function OperatorOverview() {
       </section>
 
       {/* Learning agents */}
+      <Deep>
       <section className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-lg font-medium">Learning agents</h2>
@@ -148,6 +150,7 @@ export function OperatorOverview() {
           })}
         </div>
       </section>
+      </Deep>
 
       {/* Ready to move up */}
       {ready.length ? (

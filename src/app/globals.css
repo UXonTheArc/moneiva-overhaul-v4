@@ -132,3 +132,40 @@
     display: none;
   }
 }
+
+/* Simple / Deep dive switch: a soft focus-pull between the two levels of detail. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(root) {
+  animation-name: mv-out;
+}
+::view-transition-new(root) {
+  animation-name: mv-in;
+}
+@keyframes mv-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.985);
+  }
+}
+@keyframes mv-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(1.015);
+  }
+}
+html[data-view-to="deep"]::view-transition-new(root) {
+  animation-name: mv-in-deep;
+}
+@keyframes mv-in-deep {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px);
+  }
+}

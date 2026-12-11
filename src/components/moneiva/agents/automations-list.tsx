@@ -1,6 +1,6 @@
 "use client"
 
-import { Ellipsis, Plus, Search } from "lucide-react"
+import { Ellipsis, Plus, Search, Workflow } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -167,7 +167,12 @@ export function AutomationsList() {
                   </TableCell>
                   <TableCell className={`text-[13px] whitespace-normal ${r.agents === "No agent" ? "text-muted-foreground" : ""}`}>{r.agents}</TableCell>
                   <TableCell className="text-muted-foreground">{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</TableCell>
-                  <TableCell className="pr-4 text-right">
+                  <TableCell className="pr-4 text-right whitespace-nowrap">
+                    {s !== "archived" ? (
+                      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => open(r)}>
+                        <Workflow /> View canvas
+                      </Button>
+                    ) : null}
                     <RowMenu r={r} status={s} onOpen={open} onMove={move} />
                   </TableCell>
                 </TableRow>
@@ -215,8 +220,8 @@ function RowMenu({
           </>
         ) : (
           <>
-            <MenuItem label="Open" onSelect={() => open(r)} />
-            <MenuItem label="Edit canvas" onSelect={() => open(r, "?tab=canvas&edit=1")} />
+            <MenuItem label="View canvas" sub="See every step, without editing" onSelect={() => open(r)} />
+            <MenuItem label="Edit canvas" onSelect={() => open(r, r.id === "osd" ? "?tab=canvas&edit=1" : "")} />
             <MenuItem label="Duplicate" />
             <MenuItem label="Rename" />
             {s === "live" ? (

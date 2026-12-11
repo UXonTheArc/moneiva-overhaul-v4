@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
-import { Search } from "lucide-react"
+import { Filter, Search, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import {
@@ -10,6 +10,7 @@ import {
   FILTER_MENUS,
   STATUS_DOT,
   STATUS_LABEL,
+  situationOf,
   type ActivityRow,
   type ActivityStatus,
   type FilterKey,
@@ -18,6 +19,7 @@ import { ActivityStatusBadge, ChannelIcon } from "@/components/moneiva/activity/
 import { ActivitySheet, type SheetTab } from "@/components/moneiva/activity/activity-sheet"
 import { FacetFilter } from "@/components/moneiva/activity/facet-filter"
 import { PeriodMenu } from "@/components/moneiva/home/period-menu"
+import { Deep } from "@/components/moneiva/view-mode"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -26,7 +28,7 @@ export type Filters = Record<FilterKey, string[]>
 export type ActivityInitial = { item?: string; tab: SheetTab; menu?: FilterKey; f: Filters }
 
 const rowValue = (r: ActivityRow, key: FilterKey) =>
-  key === "agent" ? r.agent : key === "channel" ? r.channel : key === "status" ? r.status : r.type
+  key === "agent" ? r.agent : key === "channel" ? r.channel : key === "status" ? r.status : situationOf(r)
 
 /** Keep the open row, tab and filters in the address bar so a state can be shared or reloaded. */
 function syncUrl(item: string | null, tab: SheetTab, f: Filters) {
@@ -60,6 +62,11 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
     setTab("summary")
     syncUrl(id, "summary", f)
   }
+  const active = FILTER_MENUS.flatMap((m) => f[m.key].map((value) => ({ key: m.key, title: m.title, value })))
+  const clearAll = () => {
+    setF(EMPTY_FILTERS)
+    syncUrl(open, tab, EMPTY_FILTERS)
+  }
   const setFilter = (key: FilterKey, v: string[]) => {
     const next = { ...f, [key]: v }
     setF(next)
@@ -68,6 +75,7 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
 
   return (
     <>
+      <Deep>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative max-w-[360px] flex-[1_1_260px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -96,6 +104,33 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
         ))}
         <PeriodMenu initial="Last 7 days" size="sm" />
       </div>
+      </Deep>
+
+      {active.length ? (
+        // Make it obvious the list is filtered, and by what.
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-[13px] text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
+          <Filter className="size-4 flex-none" aria-hidden />
+          <span className="font-medium">
+            Filtered · showing {rows.length} of {ACTIVITY.length}
+          </span>
+          {active.map(({ key, title, value }) => (
+            <span key={key + value} className="inline-flex h-6 items-center gap-1 rounded-full bg-blue-600 pr-1 pl-2.5 text-xs font-medium text-white">
+              {title}: {key === "status" ? STATUS_LABEL[value as ActivityStatus] : value}
+              <button
+                type="button"
+                aria-label={`Remove ${value}`}
+                onClick={() => setFilter(key, f[key].filter((x) => x !== value))}
+                className="grid size-4 place-items-center rounded-full hover:bg-white/20"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+          <button type="button" onClick={() => clearAll()} className="ml-auto font-medium underline-offset-2 hover:underline">
+            Clear all
+          </button>
+        </div>
+      ) : null}
 
       <Card className="gap-0 overflow-hidden py-0 shadow-none">
         <Table>
@@ -136,7 +171,7 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
                   </button>
                   {r.note ? <div className="mt-0.5 text-[13px] text-muted-foreground">{r.note}</div> : null}
                 </TableCell>
-                <TableCell className="text-muted-foreground">{r.type}</TableCell>
+                <TableCell className="text-muted-foreground">{situationOf(r)}</TableCell>
                 <TableCell className="pr-4">
                   <ActivityStatusBadge status={r.status} />
                 </TableCell>
@@ -145,7 +180,7 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
             {rows.length === 0 ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  No activity matches these filters.
+                  {active.length ? "Nothing in this period matches these filters. Try Last 30 days, or clear a filter." : "No activity yet."}
                 </TableCell>
               </TableRow>
             ) : null}

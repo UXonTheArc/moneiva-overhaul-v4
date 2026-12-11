@@ -3,6 +3,8 @@ import Link from "next/link"
 import { ArrowRight, Inbox } from "lucide-react"
 
 import { Page } from "@/components/moneiva/page-header"
+import { PageSummary } from "@/components/moneiva/page-summary"
+import { Deep } from "@/components/moneiva/view-mode"
 import { LEARNING_AGENTS, TASK_AGENTS } from "@/lib/moneiva/agents-data"
 import { AgentStrip } from "@/components/moneiva/home/agent-strip"
 import { PeriodMenu } from "@/components/moneiva/home/period-menu"
@@ -31,6 +33,8 @@ export default function HomePage() {
         <PeriodMenu />
       </div>
 
+      <PageSummary />
+
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 dark:border-amber-900 dark:bg-amber-950">
         <span className="grid size-9 place-items-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
           <Inbox className="size-[18px]" aria-hidden />
@@ -51,7 +55,9 @@ export default function HomePage() {
 
       <AgentStrip />
 
-      <HomeKpis />
+      <Deep>
+        <HomeKpis />
+      </Deep>
 
       <Wins />
 

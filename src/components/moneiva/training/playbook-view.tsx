@@ -47,7 +47,8 @@ import { ME, REQUEST_TYPES, RULES, STAGES, type RequestType, type Rule, type Sta
 import { FACT_COUNT, KNOWS, LEARN_INBOX_ITEM } from "@/lib/moneiva/playbook-data"
 import { RuleDialog, type NewRule } from "./dialogs"
 import { StageMeter } from "./stage-meter"
-import { SituationSummary } from "./situation-summary"
+import { SituationSummary, activityFor } from "./situation-summary"
+import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
 
 export type PlaybookTab = "types" | "rules"
 type StageFilter = "All" | Stage
@@ -99,6 +100,9 @@ export function PlaybookView({
   const [ruleFor, setRuleFor] = useState<string | null>(null)
   // Details shows one situation at a time; Summaries shows the latest question, steps and result for every situation.
   const [view, setView] = useState<"details" | "summaries">(initialView)
+  // Simple view always shows the recaps: the clearest way to explain each situation.
+  const simple = useViewMode() === "simple"
+  const shownView = simple ? "summaries" : view
 
   const sync = (t: PlaybookTab, s: StageFilter, n: string | null) => {
     window.history.replaceState(null, "", buildUrl(t, s, n))
@@ -203,7 +207,7 @@ export function PlaybookView({
               )
             })}
           </div>
-          <div role="group" aria-label="View" className="inline-flex rounded-lg bg-muted p-[3px]">
+          <div role="group" aria-label="View" className={cn("inline-flex rounded-lg bg-muted p-[3px]", simple && "hidden")}>
             {(["details", "summaries"] as const).map((v) => (
               <button
                 key={v}
@@ -227,7 +231,7 @@ export function PlaybookView({
           </div>
           </div>
 
-          {view === "summaries" ? (
+          {shownView === "summaries" ? (
             <div className="flex flex-col gap-3">
               <span className="text-[13px] text-muted-foreground">
                 The latest example of each situation: what the customer asked, the steps taken, and how it ended.
@@ -238,6 +242,7 @@ export function PlaybookView({
                   t={t}
                   compact
                   onOpen={() => {
+                    if (simple) setViewMode("deep")
                     setView("details")
                     pickType(t.name)
                   }}
@@ -257,22 +262,37 @@ export function PlaybookView({
                   className="pl-9"
                 />
               </div>
-              {visible.map((t) => {
-                const on = cur?.name === t.name
+              {STAGES.map((st) => {
+                const group = visible.filter((t) => t.stage === st)
+                if (!group.length) return null
+                // One group per stage, with a separator, so it's easy to see everything in Learn, Shadow, Review or Autopilot.
+                const first = visible.findIndex((t) => t.stage === st) === 0
                 return (
-                  <button
-                    key={t.name}
-                    type="button"
-                    onClick={() => pickType(t.name)}
-                    aria-current={on ? "true" : undefined}
-                    className={cn(
-                      "flex min-h-[34px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors",
-                      on ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-muted"
-                    )}
-                  >
-                    <span>{t.name}</span>
-                    <StageMeter stage={t.stage} />
-                  </button>
+                  <div key={st} role="group" aria-label={st} className={cn("flex flex-col gap-0.5", !first && "mt-2 border-t pt-2")}>
+                    <div className="flex items-center gap-2 px-2.5 pt-1 pb-1.5">
+                      <StageMeter stage={st} />
+                      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{st}</span>
+                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{group.length}</span>
+                    </div>
+                    {group.map((t) => {
+                      const on = cur?.name === t.name
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          onClick={() => pickType(t.name)}
+                          aria-current={on ? "true" : undefined}
+                          className={cn(
+                            "flex min-h-[34px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors",
+                            on ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-muted"
+                          )}
+                        >
+                          <span>{t.name}</span>
+                          {t.flag === "ready" ? <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Ready</span> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
                 )
               })}
               {visible.length === 0 ? (
@@ -374,7 +394,7 @@ function TypeDetail({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" asChild>
-            <Link href="/activity">See emails</Link>
+            <Link href={activityFor(t.name)}>See all communications</Link>
           </Button>
           {t.flag === "ready" ? (
             <Button size="sm" onClick={onMoveUp}>

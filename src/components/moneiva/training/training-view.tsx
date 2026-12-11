@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { PageHeader } from "@/components/moneiva/page-header"
 import { LearnsFrom } from "./learns-from"
+import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
 import { ToneBadge, TONE_CLASS } from "@/components/moneiva/status"
 import {
   KIND_BOX,
@@ -92,6 +93,7 @@ export function TrainingView({
   const [reason, setReason] = useState<string>(WRONG_REASONS[0])
   const [dialog, setDialog] = useState<"notright" | "rule" | null>(null)
   const [query, setQuery] = useState("")
+  const simple = useViewMode() === "simple"
 
   const isHistory = tab === "history"
   const copy = TAB_COPY[tab]
@@ -170,6 +172,20 @@ export function TrainingView({
       />
 
       <LearnsFrom initialDocsOpen={initialDocs} initialDoc={initialDoc} />
+
+      {simple ? (
+        <Card className="flex-row flex-wrap items-center gap-6 px-6 py-6">
+          <div className="flex-1">
+            <div className="text-[48px] leading-none font-bold tracking-tight">{THREADS.filter((t) => t.group === "check").length}</div>
+            <p className="mt-2 text-[15px] text-muted-foreground">
+              things to check from what it read. Each one shows what the Operator would have done next to what your team did.
+            </p>
+          </div>
+          <Button size="lg" onClick={() => setViewMode("deep")}>
+            Start checking <ArrowRight />
+          </Button>
+        </Card>
+      ) : <>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-0.5">
@@ -392,6 +408,7 @@ export function TrainingView({
         </>
       ) : null}
       </>
+      </>}
       {importDialog}
     </>
   )

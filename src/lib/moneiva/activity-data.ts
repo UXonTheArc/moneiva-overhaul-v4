@@ -1,3 +1,4 @@
+import { REQUEST_TYPES } from "./data"
 // Activity: every email, text and call the agents handled. Synthetic data only.
 import type { Stage } from "./data"
 
@@ -56,14 +57,8 @@ export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] =
   {
     key: "type",
     title: "Situation",
-    opts: [
-      "New situation",
-      "Confirmation on a pickup",
-      "PRO tracking request",
-      "ETA or status request",
-      "Proof of delivery request",
-      "Auto-reply or out of office",
-    ],
+    // Every situation in the Playbook, so Playbook can link here filtered to any one of them.
+    opts: REQUEST_TYPES.map((t) => t.name),
   },
 ]
 
@@ -279,3 +274,7 @@ export const ACTIVITY: ActivityRow[] = [
       { title: 'Recognized as an auto-reply', sub: 'No action needed', mark: 'ok' }
     ] }
 ];
+
+/** A row's situation. Rows the Operator couldn't match yet ("New situation") count under the Learn situation they started. */
+export const situationOf = (r: ActivityRow) =>
+  r.type === "New situation" ? (REQUEST_TYPES.find((t) => t.stage === "Learn" && t.line === r.about)?.name ?? r.type) : r.type

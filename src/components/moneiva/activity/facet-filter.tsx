@@ -41,14 +41,23 @@ export function FacetFilter({
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="border-dashed">
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn(
+            "border-dashed",
+            // A filter that's on looks on: solid blue, so nobody mistakes a filtered list for everything.
+            selected.length > 0 &&
+              "border-solid border-blue-600 bg-blue-50 text-blue-900 hover:bg-blue-100 dark:border-blue-500 dark:bg-blue-950 dark:text-blue-100"
+          )}
+        >
           <PlusCircle />
           {title}
           {selected.length > 0 ? (
             <>
               <Separator orientation="vertical" className="mx-0.5 data-[orientation=vertical]:h-4" />
               {(selected.length > 2 ? [`${selected.length} selected`] : selected.map(labelOf)).map((s) => (
-                <span key={s} className="rounded-sm bg-secondary px-1.5 text-xs font-normal">
+                <span key={s} className="rounded-sm bg-blue-600 px-1.5 text-xs font-medium text-white">
                   {s}
                 </span>
               ))}

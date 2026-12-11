@@ -3,6 +3,8 @@ import type { ReactNode } from "react"
 
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { ViewModeToggle } from "@/components/moneiva/view-mode"
+import { PageSummary } from "@/components/moneiva/page-summary"
 
 /** The thin bar at the top of the content area: sidebar toggle plus the page name. Sticky, so it stays put when a phone restores scroll on refresh. */
 export function TopBar({ title }: { title: string }) {
@@ -11,6 +13,7 @@ export function TopBar({ title }: { title: string }) {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
       <span className="text-sm font-medium">{title}</span>
+      <ViewModeToggle className="ml-auto" />
     </header>
   )
 }
@@ -59,6 +62,8 @@ export function PageHeader({
         </div>
         {actions ? <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
+      {/* Simple view: a plain-language summary under the title. */}
+      <PageSummary />
     </div>
   )
 }
@@ -68,7 +73,9 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   return (
     <>
       <TopBar title={title} />
-      <div className="flex flex-1 flex-col gap-6 p-6 md:p-8">{children}</div>
+      <div className="flex flex-1 flex-col gap-6 p-6 md:p-8">
+        {children}
+      </div>
     </>
   )
 }

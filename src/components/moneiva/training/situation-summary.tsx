@@ -23,6 +23,9 @@ const WHO: Record<StepBy, { label: string; icon: typeof Bot; cls: string }> = {
   System: { label: "Acme", icon: Database, cls: "bg-muted text-foreground/80" },
 }
 
+/** Activity, filtered to one situation. */
+export const activityFor = (name: string) => `/activity?type=${encodeURIComponent(name)}`
+
 /** Who does the work at each stage, in one line, so the steps read in context. */
 const STAGE_LINE: Record<RequestType["stage"], string> = {
   Learn: "In Learn, your team does the work and the Operator watches.",
@@ -86,11 +89,11 @@ export function SituationSummary({ t, compact = false, embedded = false, onOpen 
     <>
       <div className={cn("flex flex-wrap items-baseline justify-between gap-2 px-6", embedded ? "pt-4 pb-1" : "border-b py-4")}>
         <div className="flex flex-col gap-0.5">
-          <span className="font-semibold">What happened last time</span>
+          <span className="font-semibold">Situation recap</span>
           <span className="text-[13px] text-muted-foreground">{STAGE_LINE[t.stage]}</span>
         </div>
-        <Link href="/activity" className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400">
-          See every one in Activity <ArrowRight className="size-3.5" />
+        <Link href={activityFor(t.name)} className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400">
+          See every instance in Activity <ArrowRight className="size-3.5" />
         </Link>
       </div>
 
