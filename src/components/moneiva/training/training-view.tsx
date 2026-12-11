@@ -24,8 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { PageHeader } from "@/components/moneiva/page-header"
-import { DocumentsTab } from "./documents-tab"
-import { LearnsFrom } from "./sources"
+import { LearnsFrom } from "./learns-from"
 import { ToneBadge, TONE_CLASS } from "@/components/moneiva/status"
 import {
   KIND_BOX,
@@ -60,7 +59,7 @@ const AVATAR_BG = ["bg-blue-100", "bg-indigo-100", "bg-green-100", "bg-amber-100
 function listLine(t: Thread) {
   if (t.kind === "nopred") return "No prediction"
   if (t.kind === "different" || t.kind === "mismatch") return "Your team did something different"
-  if (t.kind === "new") return "New request type proposed"
+  if (t.kind === "new") return "New situation proposed"
   return t.type
 }
 
@@ -77,7 +76,6 @@ export function TrainingView({
   initialDocs?: boolean
   initialDoc?: string | null
 }) {
-  const [docs, setDocs] = useState(initialDocs)
   const [phase, setPhase] = useState<TrainingPhase>(initialPhase)
   const [importOpen, setImportOpen] = useState(false)
   const [tab, setTab] = useState<TrainingTab>(initialTab)
@@ -102,13 +100,12 @@ export function TrainingView({
   const shown = list.filter((t) => t.subject.toLowerCase().includes(query.trim().toLowerCase()))
   const cur = runChecked ? null : (list.find((t) => t.id === sel) ?? null)
 
-  const sync = (t: TrainingTab, id: string | null, docsOn = false) => {
+  const sync = (t: TrainingTab, id: string | null) => {
     const p = new URLSearchParams()
     if (t === "shadow") p.set("tab", "shadow")
     if (id && id !== FIRST[t]) p.set("thread", id)
-    if (docsOn) p.set("tab", "documents")
     const q = p.toString()
-    window.history.replaceState(null, "", q ? `/teach?${q}` : "/teach")
+    window.history.replaceState(null, "", q ? `/training?${q}` : "/training")
   }
   const select = (id: string | null) => {
     setSel(id)
@@ -116,12 +113,7 @@ export function TrainingView({
     setPop(null)
     sync(tab, id)
   }
-  const openDocs = () => {
-    setDocs(true)
-    sync(tab, null, true)
-  }
   const changeTab = (t: TrainingTab) => {
-    setDocs(false)
     setTab(t)
     setSel(FIRST[t])
     setSub("thread")
@@ -156,7 +148,7 @@ export function TrainingView({
   if (phase !== "ready") {
     return (
       <>
-        <PageHeader title="Teach" description="Give the Operator email and documents to learn from, then check what it learned." />
+        <PageHeader title="Training" description="Give the Operator email and documents to learn from, then check what it learned." />
         {phase === "empty" ? (
           <TrainingEmpty onImport={() => setImportOpen(true)} />
         ) : (
@@ -173,17 +165,17 @@ export function TrainingView({
   return (
     <>
       <PageHeader
-        title="Teach"
+        title="Training"
         description="Give the Operator email and documents to learn from, then check what it learned. Every fix makes it better at the next email."
       />
 
-      <LearnsFrom onDocs={openDocs} />
+      <LearnsFrom initialDocsOpen={initialDocs} initialDoc={initialDoc} />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-lg font-medium">Check what it learned</h2>
         </div>
-        {docs ? null : isHistory ? (
+        {isHistory ? (
             <>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -224,7 +216,7 @@ export function TrainingView({
           )}
       </div>
 
-      <Tabs value={docs ? "documents" : tab} onValueChange={(v) => (v === "documents" ? openDocs() : changeTab(v as TrainingTab))} className="-mt-1 gap-3">
+      <Tabs value={tab} onValueChange={(v) => changeTab(v as TrainingTab)} className="-mt-1 gap-3">
         <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden scrollbar-none">
           <TabsTrigger value="history" className="px-3">
             From history<span className="font-normal text-muted-foreground">· Learn</span>
@@ -232,16 +224,13 @@ export function TrainingView({
           <TabsTrigger value="shadow" className="px-3">
             From live email<span className="font-normal text-muted-foreground">· Shadow</span>
           </TabsTrigger>
-          <TabsTrigger value="documents" className="px-3">
-            Documents
-          </TabsTrigger>
         </TabsList>
         <span className="text-[13px] text-muted-foreground">
-          {docs ? "Each document opens to the facts it learned from it, so your team can check them one by one." : copy.hint}
+          {copy.hint}
         </span>
       </Tabs>
 
-      {docs ? <DocumentsTab initialDoc={initialDoc} /> : <>
+      <>
 
       <div className="flex flex-col items-start gap-5 text-sm lg:flex-row">
         <Card className="w-full gap-0 p-2.5 lg:w-80 lg:shrink-0">
@@ -402,7 +391,7 @@ export function TrainingView({
           />
         </>
       ) : null}
-      </>}
+      </>
       {importDialog}
     </>
   )
@@ -488,7 +477,7 @@ function ThreadDetail({
 
         {t.newName ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">The Operator proposed a new request type</span>
+            <span className="text-xs text-muted-foreground">The Operator proposed a new situation</span>
             <div className="flex flex-col gap-1 rounded-lg border px-3.5 py-3">
               <span className="font-semibold">{t.newName}</span>
               <span className="text-muted-foreground">{t.newDesc}</span>

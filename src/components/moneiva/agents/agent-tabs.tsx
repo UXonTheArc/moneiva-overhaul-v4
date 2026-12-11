@@ -192,7 +192,7 @@ export function ProfileTab({ agent: a }: { agent: Agent }) {
 
       <Section
         title="Persona"
-        sub="Who it is and what it may do. Leave procedures out. It learns those in Teach."
+        sub="Who it is and what it may do. Leave procedures out. It learns those in Training."
       >
         <FormRow label="Who it is" htmlFor={id("who")}>
           <Textarea
@@ -243,7 +243,7 @@ export function ProfileTab({ agent: a }: { agent: Agent }) {
   );
 }
 
-// ---------------- Request types ----------------
+// ---------------- Situations ----------------
 
 export function TypesTab({ agent }: { agent: Agent }) {
   const types = requestTypesFor(agent);
@@ -255,14 +255,14 @@ export function TypesTab({ agent }: { agent: Agent }) {
   return (
     <Section
       title="What it handles"
-      sub="Each request type's stage comes from Playbook. It moves up only when your team moves it."
+      sub="Each situation's stage comes from Playbook. It moves up only when your team moves it."
       aside={
         <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:min-w-[340px]">
           <label
             htmlFor="stage-override"
             className="text-xs font-medium text-muted-foreground"
           >
-            Stage for every request type
+            Stage for every situation
           </label>
           <SimpleSelect
             id="stage-override"
@@ -276,7 +276,7 @@ export function TypesTab({ agent }: { agent: Agent }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Request type</TableHead>
+            <TableHead>Situation</TableHead>
             <TableHead className="w-[140px]">Last 30 days</TableHead>
             <TableHead className="w-[120px]">Stage</TableHead>
             <TableHead className="w-[180px] text-right">
@@ -330,11 +330,11 @@ export function TypesTab({ agent }: { agent: Agent }) {
         ) : null}
         <Button variant="outline" size="sm" asChild>
           <Link href="/playbook">
-            <Plus /> Add a request type
+            <Plus /> Add a situation
           </Link>
         </Button>
         <span className="ml-auto text-[13px] text-muted-foreground">
-          4 more request types are handled by other agents.
+          4 more situations are handled by other agents.
         </span>
       </div>
     </Section>

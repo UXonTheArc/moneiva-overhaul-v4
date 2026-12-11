@@ -26,7 +26,7 @@ const COLS: Record<Stage, { total: string; desc: string }> = {
   Autopilot: { total: "Nothing handled alone yet", desc: "Handles it end to end. Exceptions still come to your Inbox." },
 }
 
-/** The three new request types waiting for a name link to Inbox items n1, n2 and n3, in order. */
+/** The three new situations waiting for a name link to Inbox items n1, n2 and n3, in order. */
 const NAME_LINK: Record<string, string> = Object.fromEntries(
   REQUEST_TYPES.filter((t) => t.stage === "Learn").map((t, i) => [t.name, `/inbox?item=n${i + 1}`])
 )
@@ -124,7 +124,7 @@ export function StageBoard({ initialMove }: { initialMove?: string }) {
                   <StageMeter stage={stage} />
                   <span className="font-semibold">{stage}</span>
                 </div>
-                <span className="whitespace-nowrap text-[13px] text-muted-foreground">{ts.length} request types</span>
+                <span className="whitespace-nowrap text-[13px] text-muted-foreground">{ts.length} situations</span>
               </div>
               <span className="text-[13px] font-medium">{COLS[stage].total}</span>
               <span className="min-h-9 text-[13px] text-muted-foreground">{COLS[stage].desc}</span>
@@ -138,7 +138,7 @@ export function StageBoard({ initialMove }: { initialMove?: string }) {
                     <Bot className="size-[18px] text-zinc-400" aria-hidden />
                     <span className="font-medium">Nothing on Autopilot yet</span>
                     <span className="text-[13px] text-muted-foreground">
-                      A request type moves here once your team approves enough of its replies.
+                      A situation moves here once your team approves enough of its replies.
                     </span>
                   </div>
                 )}

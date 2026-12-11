@@ -166,7 +166,7 @@ export function AgentDetail({ id, custom }: { id: AgentId; custom?: NewAgent }) 
           <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden scrollbar-none">
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="types">
-              Request types<span className="ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground">{typeCount}</span>
+              Situations<span className="ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground">{typeCount}</span>
             </TabsTrigger>
             <TabsTrigger value="flow">How it runs</TabsTrigger>
             <TabsTrigger value="tools">Tools</TabsTrigger>

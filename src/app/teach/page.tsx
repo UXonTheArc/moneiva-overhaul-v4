@@ -1,39 +1,22 @@
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
-
-import { Page } from "@/components/moneiva/page-header"
-import { TrainingView } from "@/components/moneiva/teach/training-view"
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
-
-async function TrainingFromUrl({ searchParams }: { searchParams: SearchParams }) {
+// Teach is now called Training (client's preferred term). Keep old links working.
+async function Go({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams
-  const tabParam = one(sp.tab)
-  const tab = tabParam === "shadow" ? "shadow" : "history"
-  const docs = tabParam === "documents"
-  const doc = one(sp.doc) ?? null
-  const thread = one(sp.thread) ?? null
-  const st = one(sp.state)
-  const phase = st === "empty" || st === "reading" ? st : "ready"
-  return (
-    <TrainingView
-      key={`${tabParam}|${thread}|${phase}|${doc}`}
-      initialTab={tab}
-      initialThread={thread}
-      initialPhase={phase}
-      initialDocs={docs}
-      initialDoc={doc}
-    />
-  )
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(sp)) if (typeof v === "string") p.set(k, v)
+  const q = p.toString()
+  redirect(q ? `/training?${q}` : "/training")
+  return null
 }
 
-export default function TeachPage({ searchParams }: { searchParams: SearchParams }) {
+export default function TeachRedirect({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <Page title="Teach">
-      <Suspense fallback={null}>
-        <TrainingFromUrl searchParams={searchParams} />
-      </Suspense>
-    </Page>
+    <Suspense fallback={null}>
+      <Go searchParams={searchParams} />
+    </Suspense>
   )
 }

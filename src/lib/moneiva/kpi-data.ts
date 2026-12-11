@@ -142,7 +142,7 @@ export const KPIS: Kpi[] = [
 
 /** What you can chart, by agent: the fields each agent fills in. */
 export const SOURCES: { agentId: string; agentName: string; fields: string[] }[] = [
-  { agentId: "op", agentName: "Email and texts", fields: ["Reply sent", "Request type", "Time to reply", "Approved by"] },
+  { agentId: "op", agentName: "Email and texts", fields: ["Reply sent", "Situation", "Time to reply", "Approved by"] },
   { agentId: "phone", agentName: "Inbound phone line", fields: ["Call result", "Call intent", "Transferred", "Transfer reason", "Call length"] },
   { agentId: "check", agentName: "Carrier check calls", fields: ["ETA", "Delay reason", "Driver location"] },
   { agentId: "osd", agentName: "OS&D check calls", fields: ["Pieces received", "Damage noted", "Photos requested"] },

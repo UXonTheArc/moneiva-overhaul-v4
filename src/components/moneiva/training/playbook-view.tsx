@@ -47,11 +47,12 @@ import { ME, REQUEST_TYPES, RULES, STAGES, type RequestType, type Rule, type Sta
 import { FACT_COUNT, KNOWS, LEARN_INBOX_ITEM } from "@/lib/moneiva/playbook-data"
 import { RuleDialog, type NewRule } from "./dialogs"
 import { StageMeter } from "./stage-meter"
+import { SituationSummary } from "./situation-summary"
 
 export type PlaybookTab = "types" | "rules"
 type StageFilter = "All" | Stage
 
-const ALL_TYPES = "All request types"
+const ALL_TYPES = "All situations"
 const TODAY = "Oct 16"
 
 function buildUrl(tab: PlaybookTab, stage: StageFilter, sel: string | null) {
@@ -70,11 +71,13 @@ export function PlaybookView({
   initialStage,
   initialType,
   initialDoc: _initialDoc = null,
+  initialView = "details",
 }: {
   initialTab: PlaybookTab
   initialStage: StageFilter
   initialType: string | null
   initialDoc?: string | null
+  initialView?: "details" | "summaries"
 }) {
   const [types, setTypes] = useState<RequestType[]>(REQUEST_TYPES)
   const [rules, setRules] = useState<Rule[]>(RULES)
@@ -94,6 +97,8 @@ export function PlaybookView({
   const [query, setQuery] = useState("")
   const [moveUpOpen, setMoveUpOpen] = useState(false)
   const [ruleFor, setRuleFor] = useState<string | null>(null)
+  // Details shows one situation at a time; Summaries shows the latest question, steps and result for every situation.
+  const [view, setView] = useState<"details" | "summaries">(initialView)
 
   const sync = (t: PlaybookTab, s: StageFilter, n: string | null) => {
     window.history.replaceState(null, "", buildUrl(t, s, n))
@@ -166,7 +171,7 @@ export function PlaybookView({
       <Tabs value={tab} onValueChange={(v) => changeTab(v as PlaybookTab)} className="gap-5 text-sm">
         <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden scrollbar-none">
           <TabsTrigger value="types" className="px-3">
-            Request types <CountBadge n={types.length} />
+            Situations <CountBadge n={types.length} />
           </TabsTrigger>
           <TabsTrigger value="rules" className="px-3">
             Rules <CountBadge n={rules.length} />
@@ -174,6 +179,7 @@ export function PlaybookView({
         </TabsList>
 
         <TabsContent value="types" className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="group" aria-label="Filter by stage" className="flex flex-wrap items-center gap-2">
             {(["All", ...STAGES] as StageFilter[]).map((s) => {
               const n = s === "All" ? types.length : types.filter((t) => t.stage === s).length
@@ -197,14 +203,55 @@ export function PlaybookView({
               )
             })}
           </div>
+          <div role="group" aria-label="View" className="inline-flex rounded-lg bg-muted p-[3px]">
+            {(["details", "summaries"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => {
+                  setView(v)
+                  const u = new URL(window.location.href)
+                  if (v === "summaries") u.searchParams.set("view", "summaries")
+                  else u.searchParams.delete("view")
+                  window.history.replaceState(null, "", u.pathname + u.search)
+                }}
+                className={cn(
+                  "h-7 rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors",
+                  view === v && "bg-background text-foreground shadow-sm"
+                )}
+              >
+                {v === "details" ? "Details" : "Summaries"}
+              </button>
+            ))}
+          </div>
+          </div>
 
+          {view === "summaries" ? (
+            <div className="flex flex-col gap-3">
+              <span className="text-[13px] text-muted-foreground">
+                The latest example of each situation: what the customer asked, the steps taken, and how it ended.
+              </span>
+              {visible.map((t) => (
+                <SituationSummary
+                  key={t.name}
+                  t={t}
+                  compact
+                  onOpen={() => {
+                    setView("details")
+                    pickType(t.name)
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
           <div className="flex flex-col items-start gap-5 lg:flex-row">
             <Card className="w-full gap-0.5 p-3 lg:w-80 lg:shrink-0">
               <div className="relative mb-2">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  aria-label="Find a request type"
-                  placeholder="Find a request type"
+                  aria-label="Find a situation"
+                  placeholder="Find a situation"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-9"
@@ -230,7 +277,7 @@ export function PlaybookView({
               })}
               {visible.length === 0 ? (
                 <span className="px-2.5 py-3 text-[13px] text-muted-foreground">
-                  {query ? "No request types match." : "No request types in this stage yet."}
+                  {query ? "No situations match." : "No situations in this stage yet."}
                 </span>
               ) : null}
             </Card>
@@ -243,6 +290,7 @@ export function PlaybookView({
                     onMoveUp={() => setMoveUpOpen(true)}
                     onChangeStage={(to) => moveTo(cur.name, to)}
                   />
+                  <SituationSummary t={cur} />
                   <RulesThatApply t={cur} rules={rules} onAdd={() => setRuleFor(cur.name)} />
                   <WhatItKnows open={openGroups} setOpen={setOpenGroups} />
                 </>
@@ -250,12 +298,12 @@ export function PlaybookView({
                 <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed px-4 py-12 text-center">
                   <Bot className="mb-1 size-[18px] text-muted-foreground/70" />
                   <span className="font-medium">
-                    {stage === "All" ? "Pick a request type" : `Nothing on ${stage} yet`}
+                    {stage === "All" ? "Pick a situation" : `Nothing on ${stage} yet`}
                   </span>
                   <span className="text-[13px] text-muted-foreground">
                     {stage === "Autopilot"
-                      ? "A request type moves here once your team approves enough of its replies in Review."
-                      : "Request types show up here as the Operator moves them along."}
+                      ? "A situation moves here once your team approves enough of its replies in Review."
+                      : "Situations show up here as the Operator moves them along."}
                   </span>
                   {stage === "Autopilot" ? (
                     <Button variant="outline" size="sm" className="mt-2" onClick={() => pickStage("Review")}>
@@ -266,6 +314,7 @@ export function PlaybookView({
               )}
             </div>
           </div>
+          )}
         </TabsContent>
 
         <TabsContent value="rules">
@@ -297,7 +346,7 @@ function CountBadge({ n }: { n: number }) {
   )
 }
 
-/* ---------------- Request type detail ---------------- */
+/* ---------------- Situation detail ---------------- */
 
 function TypeDetail({
   t,
@@ -320,7 +369,7 @@ function TypeDetail({
           <h2 className="text-lg font-medium">{t.name}</h2>
           <span className="text-muted-foreground">
             {t.stage === "Learn"
-              ? "New request type the Operator found"
+              ? "New situation the Operator found"
               : `${REQUEST_TYPES.find((x) => x.name === t.name)?.of ?? t.of} emails in the last 30 days`}
           </span>
         </div>
@@ -341,7 +390,7 @@ function TypeDetail({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Move this request type to</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Move this situation to</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={t.stage} onValueChange={(v) => v !== t.stage && onChangeStage(v as Stage)}>
                   {STAGES.map((s) => (
                     <DropdownMenuRadioItem key={s} value={s}>
@@ -432,7 +481,7 @@ function RulesThatApply({ t, rules, onAdd }: { t: RequestType; rules: Rule[]; on
       ))}
       {list.length === 0 ? (
         <span className="text-[13px] text-muted-foreground">
-          No rules for this request type yet. Rules you save from a correction in Inbox show up here.
+          No rules for this situation yet. Rules you save from a correction in Inbox show up here.
         </span>
       ) : null}
     </Card>
@@ -626,7 +675,7 @@ function RulesTab({
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Search rules" placeholder="Search rules" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
-        <FilterMenu label="Request type" options={typeOpts} value={types} onChange={setTypes} />
+        <FilterMenu label="Situation" options={typeOpts} value={types} onChange={setTypes} />
         <FilterMenu label="Source" options={sourceOpts} value={sources} onChange={setSources} />
         <span className="flex-1" />
         <Button size="sm" onClick={onAdd}>
@@ -635,7 +684,7 @@ function RulesTab({
         </Button>
       </div>
       <span className="text-[13px] text-muted-foreground">
-        Rules tell the Operator what to do, or never do, for a request type. When someone corrects a reply in Inbox and saves it as
+        Rules tell the Operator what to do, or never do, for a situation. When someone corrects a reply in Inbox and saves it as
         a rule, it shows up here.
       </span>
       <Card className="gap-0 overflow-hidden py-0">

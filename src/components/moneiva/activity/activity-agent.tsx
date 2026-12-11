@@ -161,7 +161,7 @@ export function RunAgent({ row, agentId }: { row: ActivityRow; agentId: AgentId 
         <div className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
           <span className="flex flex-col">
             <span className="text-[13px] text-muted-foreground">How much it may do for {row.type}</span>
-            <span className="text-sm">Set per request type in the Playbook, not on the agent</span>
+            <span className="text-sm">Set per situation in the Playbook, not on the agent</span>
           </span>
           <StageBadge stage={row.stage} />
         </div>

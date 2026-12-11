@@ -30,7 +30,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { ScopePicker } from "@/components/moneiva/teach/sources"
+import { ScopePicker } from "@/components/moneiva/training/sources"
 import { FLOWS } from "@/lib/moneiva/agents-extra-data"
 import { REQUEST_TYPES } from "@/lib/moneiva/data"
 import { SCOPE_LABEL, type ReadScope } from "@/lib/moneiva/inbox-sources-data"
@@ -241,7 +241,7 @@ export function SetupWizard() {
             ) : null}
 
             {step === 4 ? (
-              <Panel title="Add documents" sub="Handbooks, rate sheets and dock hours. It lists every fact it learns so your team can check them. You can add more later in Teach.">
+              <Panel title="Add documents" sub="Handbooks, rate sheets and dock hours. It lists every fact it learns so your team can check them. You can add more later in Training.">
                 <button
                   type="button"
                   onClick={() => setDocs(SAMPLE_DOCS.map((d) => d.name))}
@@ -558,7 +558,7 @@ function Building({ inboxes, phone, docs, tms, onDone }: { inboxes: Inbox[]; pho
             <div className="flex flex-col">
               <span className="font-semibold">The Operator</span>
               <span className="text-[13px] text-muted-foreground">
-                {threads ? `${threads.toLocaleString()} threads read` : "Waiting for email"} · {typesShown} request types · {has("docs") ? "48 facts" : "0 facts"}
+                {threads ? `${threads.toLocaleString()} threads read` : "Waiting for email"} · {typesShown} situations · {has("docs") ? "48 facts" : "0 facts"}
               </span>
             </div>
           </div>
@@ -653,7 +653,7 @@ function Done({ inboxes, phone, docs, invites, biz }: { inboxes: Inbox[]; phone:
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">{biz}&apos;s Operator is learning</h1>
           <p className="mx-auto max-w-xl text-muted-foreground">
-            Everything starts at Learn, so nothing goes to a customer. Your team&apos;s first threads to check will be in Teach in about an hour.
+            Everything starts at Learn, so nothing goes to a customer. Your team&apos;s first threads to check will be in Training in about an hour.
           </p>
         </div>
 
@@ -680,7 +680,7 @@ function Done({ inboxes, phone, docs, invites, biz }: { inboxes: Inbox[]; phone:
           <MadeLink href="/agents/op" icon={<Bot />} title="Email and texts agent" sub="Who it is, the inboxes it reads, and its tools" />
           <MadeLink href="/agents/op?tab=flow" icon={<Workflow />} title="Its workflow" sub="What happens step by step when a new email comes in" />
           {phone ? <MadeLink href="/agents/phone" icon={<Phone />} title="Inbound phone line agent" sub="Its greeting, voice and what it may do on a call" /> : null}
-          <MadeLink href="/operator" icon={<Brain />} title="The Operator" sub="What it knows and where each request type is" />
+          <MadeLink href="/operator" icon={<Brain />} title="The Operator" sub="What it knows and where each situation is" />
         </Card>
 
         <Button size="lg" asChild>

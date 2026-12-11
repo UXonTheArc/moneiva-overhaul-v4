@@ -1,132 +1,18 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
-import { ArrowRight, FileText, Loader, Mail, Plus, Upload } from "lucide-react"
-import { toast } from "sonner"
+import { Loader } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { DOCS } from "@/lib/moneiva/data"
-import { FACT_COUNT } from "@/lib/moneiva/playbook-data"
-import { FOLDERS, INBOXES, RANGES, SCOPE_LABEL, SCOPE_SUB, scopeLine, type InboxSource, type ReadScope } from "@/lib/moneiva/inbox-sources-data"
+import { FOLDERS, RANGES, SCOPE_LABEL, SCOPE_SUB, type InboxSource, type ReadScope } from "@/lib/moneiva/inbox-sources-data"
 
-/**
- * Teach opens on what the Operator learns from: every connected inbox and every document.
- * Inboxes are grouped under the agent that answers them, so it's clear one agent can cover several inboxes.
- */
-export function LearnsFrom({ onDocs }: { onDocs: () => void }) {
-  const [inboxes, setInboxes] = useState<InboxSource[]>(INBOXES)
-  const [edit, setEdit] = useState<InboxSource | "new" | null>(null)
-  const agents = [...new Set(inboxes.map((i) => i.agent))]
-
-  return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Card className="gap-0 py-0">
-        <div className="flex flex-wrap items-center gap-3 border-b px-[18px] py-3.5">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="font-medium">Inboxes</span>
-            <span className="text-[13px] text-muted-foreground">
-              {inboxes.length} connected · {agents.length === 1 ? `all answered by ${agents[0]}` : `${agents.length} agents`}
-            </span>
-          </div>
-          <Button size="sm" onClick={() => setEdit("new")}>
-            <Plus /> Add inbox
-          </Button>
-        </div>
-        {agents.map((agent) => {
-          const rows = inboxes.filter((i) => i.agent === agent)
-          return (
-            <div key={agent} className="flex flex-col">
-              <Link
-                href={rows[0].agentHref}
-                className="flex items-center gap-2 bg-muted/40 px-[18px] py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-              >
-                Answered by {agent} <span className="font-normal">· learning agent</span>
-                <ArrowRight className="size-3" />
-              </Link>
-              <ul className="divide-y">
-                {rows.map((i) => (
-                  <li key={i.address}>
-                    <button type="button" onClick={() => setEdit(i)} className="flex w-full items-center gap-3 px-[18px] py-3 text-left hover:bg-muted/40">
-                      <span className="grid size-9 flex-none place-items-center rounded-lg bg-indigo-50 text-blue-800 dark:bg-indigo-950 dark:text-blue-200">
-                        <Mail className="size-4" />
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex flex-wrap items-center gap-x-2">
-                          <span className="font-medium">{i.address}</span>
-                          <span className="text-xs text-muted-foreground">{i.provider}</span>
-                        </span>
-                        <span className="truncate text-[13px] text-muted-foreground">{scopeLine(i)}</span>
-                        {i.state === "reading" && i.total ? (
-                          <span className="mt-1 flex items-center gap-2">
-                            <span className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
-                              <span className="block h-full rounded-full bg-blue-600" style={{ width: `${(i.read / i.total) * 100}%` }} />
-                            </span>
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              {i.read.toLocaleString()} of {i.total.toLocaleString()}
-                            </span>
-                          </span>
-                        ) : null}
-                      </span>
-                      <State i={i} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )
-        })}
-      </Card>
-
-      <Card className="gap-3 p-[18px]">
-        <div className="flex flex-col">
-          <span className="font-medium">Documents</span>
-          <span className="text-[13px] text-muted-foreground">
-            {DOCS.length} documents · {FACT_COUNT} facts learned
-          </span>
-        </div>
-        <ul className="flex flex-col gap-2 text-[13px]">
-          {DOCS.slice(0, 3).map((d) => (
-            <li key={d.name} className="flex items-center gap-2">
-              <FileText className="size-3.5 flex-none text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">{d.name}</span>
-              <span className="text-muted-foreground">{d.facts}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-auto flex flex-wrap gap-2">
-          <Button size="sm" onClick={onDocs}>
-            <Upload /> Upload document
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onDocs}>
-            See all
-          </Button>
-        </div>
-      </Card>
-
-      <InboxDialog
-        target={edit}
-        onOpenChange={(o) => !o && setEdit(null)}
-        onSave={(i, isNew) => {
-          setInboxes((all) => (isNew ? [...all, i] : all.map((x) => (x.address === i.address ? i : x))))
-          setEdit(null)
-          toast.success(isNew ? `${i.address} connected` : `${i.address} updated`, {
-            description: i.scope === "new" ? "It starts learning from the next email." : "New threads show up under Check first as they're read.",
-          })
-        }}
-      />
-    </section>
-  )
-}
-
-function State({ i }: { i: InboxSource }) {
+export function State({ i }: { i: InboxSource }) {
   if (i.state === "reading")
     return (
       <span className="inline-flex flex-none items-center gap-1.5 text-[13px] text-blue-700 dark:text-blue-300">
@@ -217,7 +103,7 @@ export function ScopePicker({
   )
 }
 
-function InboxDialog({
+export function InboxDialog({
   target,
   onOpenChange,
   onSave,

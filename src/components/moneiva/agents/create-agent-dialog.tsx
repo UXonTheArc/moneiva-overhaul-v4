@@ -132,7 +132,7 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
     "Saving who it is and its job",
     kind === "email" ? `Connecting ${address}` : kind === "files" ? `Watching ${address}` : `Reserving ${address.replace(" (new number)", "")}`,
     `Drawing its canvas · ${canvas.length} steps`,
-    "Setting every request type to Learn",
+    "Setting every situation to Learn",
     "Turning it off until you're ready",
   ]
 
@@ -334,7 +334,7 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
             </div>
           ))}
           <span className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Power className="size-3.5" /> New agents start Off, with every request type in Learn.
+            <Power className="size-3.5" /> New agents start Off, with every situation in Learn.
           </span>
         </div>
       ) : null}

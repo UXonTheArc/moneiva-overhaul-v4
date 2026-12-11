@@ -17,7 +17,7 @@ function one(v: string | string[] | undefined) {
  *   ?item=r1|r2|r3|r4|c1|n1|n2|n3   select an item (default r2)
  *   ?view=thread|checks             open the Email thread / Transcript / Example emails, or What it checked tab
  *   ?filter=reply|call|new          filter the list
- *   ?menu=type                      open the request type menu
+ *   ?menu=type                      open the situation menu
  *   ?edit=1                         Edit, then send
  *   ?dialog=dont|rule               Don't send, or Make this a rule
  *   ?done=sent|edited|notsent|...   show the item as already handled

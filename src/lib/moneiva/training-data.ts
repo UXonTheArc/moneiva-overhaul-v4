@@ -57,7 +57,7 @@ export const THREADS: Thread[] = [
       { text: 'Follow up with Sam once the receipt is corrected', kind: 'Follow-up' }
     ],
     learned: [
-      { label: 'New request type', text: 'Account hours correction' },
+      { label: 'New situation', text: 'Account hours correction' },
       { label: 'Fact', text: 'Staff can change account hours themselves on the account screen.' },
       { label: 'Fact', text: 'Receipts can print old account hours after a change. IT fixes that.' }
     ] },
@@ -86,7 +86,7 @@ export const THREADS: Thread[] = [
     ],
     actions: [ { text: 'Ask Alex for the pickup date and address', kind: 'Email reply' } ],
     learned: [ { label: 'Document', text: 'Northwind routing guide.pdf, added to Playbook' } ] },
-  { id: 'h4', tab: 'history', group: 'check', kind: 'new', subject: 'Pick Up Request Load 5640000', from: 'Casey Nguyen', date: 'Sep 24', type: 'New request type',
+  { id: 'h4', tab: 'history', group: 'check', kind: 'new', subject: 'Pick Up Request Load 5640000', from: 'Casey Nguyen', date: 'Sep 24', type: 'New situation',
     would: 'Book the pickup using the load number.',
     did: 'Asked Casey for the pickup address first, then booked it.',
     newName: 'Pickup request by load number', newDesc: 'A customer asks for a pickup and gives only a load number, without a pickup address.',
@@ -97,7 +97,7 @@ export const THREADS: Thread[] = [
       { who: 'Jordan Lee', addr: 'To casey@example.test', time: 'Sep 24, 11:45 AM', isTeam: true, body: 'Hi Casey,\nHappy to. What address should the driver go to?\nCustomer Service Team', team: 'Asked for the address, then booked the pickup after Casey replied.', op: 'Book the pickup once the address arrives.' }
     ],
     actions: [ { text: 'Book a pickup for load 5640000 for tomorrow', kind: 'System update' } ],
-    learned: [ { label: 'New request type', text: 'Pickup request by load number' } ] },
+    learned: [ { label: 'New situation', text: 'Pickup request by load number' } ] },
   { id: 'h5', tab: 'history', group: 'right', kind: 'right', subject: 'PRO 876500111 / 0098000222', from: 'Alex Rivera', date: 'Sep 24', type: 'Delivery appointment',
     did: 'Set the delivery appointment for Oct 1, 9 AM and confirmed it with Alex.',
     fix: '', when: 'a customer asks for a delivery appointment', then: 'offer the first open morning slot.',

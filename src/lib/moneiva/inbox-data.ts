@@ -82,7 +82,7 @@ export type NewTypeItem = Base & {
 
 export type InboxItem = ReplyItem | CallItem | NewTypeItem
 
-/** The request types offered in the Inbox "Choose" menu, grouped by stage. */
+/** The situations offered in the Inbox "Choose" menu, grouped by stage. */
 export const INBOX_TYPES: { stage: Stage; name: string }[] = [
   { stage: "Review", name: "ETA or status request" },
   { stage: "Review", name: "Proof of delivery request" },
@@ -101,7 +101,7 @@ export function stageOfType(name: string): Stage {
 
 export const DONT_SEND_REASONS = [
   "The information is wrong",
-  "It's the wrong request type",
+  "It's the wrong situation",
   "No reply is needed",
   "Someone already handled it",
   "Other",
@@ -147,7 +147,7 @@ export const inboxItems: InboxItem[] = [
     checks: [
       { title: "Read the email and the attached invoice", detail: "Found PRO 0300100123 and an invoice total of $538." },
       { title: "Looked up PRO 0300100123 in Acme", detail: "Delivered Oct 6. The invoice has a liftgate charge that was not on the quote." },
-      { title: "Could not match a request type", detail: "Closest is Billing or rate dispute, but the Operator is not sure, so it asked a person." },
+      { title: "Could not match a situation", detail: "Closest is Billing or rate dispute, but the Operator is not sure, so it asked a person." },
       { title: "Applied a rule", detail: "Never quote a rate. Forward the email to billing." },
     ],
   },
@@ -190,7 +190,7 @@ export const inboxItems: InboxItem[] = [
         title: "Searched Acme for pickups from Northwind Supply on Oct 8",
         detail: "Found 2: 9900451 (Dallas) and 9900452 (Houston). It can't tell which one Alex means.",
       },
-      { title: "Could not match a request type", detail: "It looks like a new kind of email. The Operator also listed it under New request types." },
+      { title: "Could not match a situation", detail: "It looks like a new kind of email. The Operator also listed it under New situations." },
     ],
   },
   {

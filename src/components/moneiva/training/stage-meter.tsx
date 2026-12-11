@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 import { STAGES, type Stage } from "@/lib/moneiva/data"
 
-/** Four short dashes, filled up to the stage a request type has reached. */
+/** Four short dashes, filled up to the stage a situation has reached. */
 export function StageMeter({ stage, className }: { stage: Stage; className?: string }) {
   const idx = STAGES.indexOf(stage)
   return (

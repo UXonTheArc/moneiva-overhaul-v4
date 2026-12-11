@@ -21,8 +21,8 @@ export type FlowStep = { kind: string; title: string; sub: string; link?: string
 export const FLOWS: Record<AgentId, FlowStep[]> = {
   op: [
     { kind: "Starts when", title: "New email", sub: "To service@example.test" },
-    { kind: "Agent", title: "The Operator reads it", sub: "Picks the request type, looks it up in Acme, and drafts a reply" },
-    { kind: "Check", title: "Is the request type on Autopilot?", sub: "Yes: send right away. No: wait for approval.", link: "See stages in Playbook", href: "/playbook" },
+    { kind: "Agent", title: "The Operator reads it", sub: "Picks the situation, looks it up in Acme, and drafts a reply" },
+    { kind: "Check", title: "Is the situation on Autopilot?", sub: "Yes: send right away. No: wait for approval.", link: "See stages in Playbook", href: "/playbook" },
     { kind: "Approval", title: "Wait for approval", sub: "Shows in Inbox until someone sends it", link: "Open Inbox", href: "/inbox" },
     { kind: "Action", title: "Send reply", sub: "From service@example.test, signed Customer Service Team" },
     { kind: "Record", title: "Log to Activity", sub: "What came in, what was done, and who approved it" },
@@ -122,7 +122,7 @@ export const AGENT_STATUS_OPTIONS = [
   { value: "off", label: "Off", sub: "Stops. Everything goes to Inbox for a person." },
 ] as const
 
-/** Request types a voice or file agent handles. The Operator handles all of them. */
+/** Situations a voice or file agent handles. The Operator handles all of them. */
 export const PHONE_TYPES = [
   "Confirmation on a pickup",
   "ETA or status request",
@@ -136,7 +136,7 @@ export function requestTypesFor(agent: Agent): RequestType[] {
   return agent.kind === "email" ? REQUEST_TYPES : REQUEST_TYPES.filter((t) => PHONE_TYPES.includes(t.name))
 }
 
-export const STAGE_OVERRIDES = ["Use each request type's stage (recommended)", "Hold all at Review"]
+export const STAGE_OVERRIDES = ["Use each situation's stage (recommended)", "Hold all at Review"]
 
 /** Choices on the Profile form. The agent's own value is always added first. */
 export const PROFILE_OPTIONS = {
@@ -163,7 +163,7 @@ export const TEST_EMAIL = {
   startFrom: ['A past email: "Driver on time for pickup 9800123?"', "A made up email", 'A past email: "Pickup yesterday"'],
   email: "From: sam@example.test\nHi,\nWill the driver be on time for pickup 9800123 today? Our dock closes at 3 PM.\nSam Patel",
   result: [
-    ["Request type", "ETA or status request"],
+    ["Situation", "ETA or status request"],
     ["Looked up", "Pickup 9800123 in Acme: driver on route, expected 1 to 2 PM"],
     ["Then", "Draft a reply and wait for approval in Inbox"],
   ],

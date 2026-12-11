@@ -155,7 +155,7 @@ function Feedback() {
                 variant="destructive"
                 onClick={() => {
                   setRejected(true)
-                  toast("Rejected", { description: `${reason}. Your team will see it in Teach.` })
+                  toast("Rejected", { description: `${reason}. Your team will see it in Training.` })
                   setMode(null)
                 }}
               >
@@ -273,7 +273,7 @@ export function ActivitySheet({
                   <div className="grid grid-cols-2 gap-x-5 gap-y-3.5 rounded-lg border px-4 py-3.5">
                     <Field label="Customer">{r.customer}</Field>
                     <Field label="Channel">{r.channel}</Field>
-                    <Field label="Request type">{r.type}</Field>
+                    <Field label="Situation">{r.type}</Field>
                     <Field label="Stage">
                       <StageBadge stage={r.stage} />
                     </Field>

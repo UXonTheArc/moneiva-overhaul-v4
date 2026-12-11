@@ -7,7 +7,6 @@ import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -25,23 +24,15 @@ const START: Row[] = DOCS.map((d) => ({ ...d, learned: d.state === "Read" ? fact
  * Documents: what the Operator read. Each document opens to the exact facts it learned from it,
  * so the team can check them one by one. Email history lives in Training, the thing it feeds.
  */
-export function DocumentsTab({ initialDoc = null }: { initialDoc?: string | null }) {
+/** Document list plus the mockup upload: a sample file is read for a moment, then its facts appear. */
+export function useDocRows(onReview?: (name: string) => void) {
   const [rows, setRows] = useState<Row[]>(START)
-  const [q, setQ] = useState("")
-  // Deep link: /teach?tab=documents&doc=<file name>
-  const [open, setOpen] = useState<string | null>(START.some((r) => r.name === initialDoc && r.state === "Read") ? initialDoc : null)
-  const [checks, setChecks] = useState<Record<string, Check>>({})
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   useEffect(() => {
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
   }, [])
-
-  const list = rows.filter((d) => d.name.toLowerCase().includes(q.trim().toLowerCase()))
-  const cur = rows.find((r) => r.name === open) ?? null
-
   const upload = () => {
     if (rows.some((r) => r.name === NEW_DOC.name)) {
       toast("Pick PDF, Word, Excel or plain text files.", { description: "This mockup uploads one sample file." })
@@ -54,10 +45,41 @@ export function DocumentsTab({ initialDoc = null }: { initialDoc?: string | null
       )
       toast.success(`Learned ${NEW_DOC.facts.length} facts from ${NEW_DOC.name}`, {
         description: "Check them before the Operator uses them.",
-        action: { label: "Review", onClick: () => setOpen(NEW_DOC.name) },
+        action: onReview ? { label: "Review", onClick: () => onReview(NEW_DOC.name) } : undefined,
       })
     }, 2500)
   }
+  return { rows, upload }
+}
+export type DocRow = Row
+
+/**
+ * Documents: what the Operator read. Each document opens to the exact facts it learned from it,
+ * so the team can check them one by one. Used inside the Documents expander on Training,
+ * which owns the rows and the upload so its header button works while it's closed.
+ */
+export function DocumentsTab({
+  initialDoc = null,
+  rows,
+  openDoc,
+  setOpenDoc,
+  onUpload,
+}: {
+  initialDoc?: string | null
+  rows: Row[]
+  openDoc?: string | null
+  setOpenDoc?: (n: string | null) => void
+  onUpload: () => void
+}) {
+  const [q, setQ] = useState("")
+  // Deep link: /training?tab=documents&doc=<file name>
+  const [ownOpen, setOwnOpen] = useState<string | null>(START.some((r) => r.name === initialDoc && r.state === "Read") ? initialDoc : null)
+  const open = openDoc !== undefined ? openDoc : ownOpen
+  const setOpen = setOpenDoc ?? setOwnOpen
+  const [checks, setChecks] = useState<Record<string, Check>>({})
+
+  const list = rows.filter((d) => d.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const cur = rows.find((r) => r.name === open) ?? null
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,17 +88,9 @@ export function DocumentsTab({ initialDoc = null }: { initialDoc?: string | null
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Search documents" placeholder="Search documents" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
-        <span className="flex-1" />
-        <Button size="sm" onClick={upload}>
-          <Upload />
-          Upload documents
-        </Button>
       </div>
-      <span className="text-[13px] text-muted-foreground">
-        What the Operator read to learn your business. Open a document to see each fact it learned, and fix anything that&apos;s wrong.
-      </span>
 
-      <Card className="gap-0 overflow-hidden py-0">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -137,11 +151,11 @@ export function DocumentsTab({ initialDoc = null }: { initialDoc?: string | null
             ) : null}
           </TableBody>
         </Table>
-      </Card>
+      </div>
 
       <button
         type="button"
-        onClick={upload}
+        onClick={onUpload}
         className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed px-4 py-6 text-center hover:bg-muted/40"
       >
         <Upload className="size-[18px] text-muted-foreground/70" />

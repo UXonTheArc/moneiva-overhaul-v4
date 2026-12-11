@@ -55,9 +55,9 @@ export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] =
   { key: "status", title: "Status", opts: ["needs", "prog", "done", "fail", "ign"] },
   {
     key: "type",
-    title: "Request type",
+    title: "Situation",
     opts: [
-      "New request type",
+      "New situation",
       "Confirmation on a pickup",
       "PRO tracking request",
       "ETA or status request",
@@ -116,7 +116,7 @@ export const ACTIVITY: ActivityRow[] = [
   { id: 'r2', agent: 'Email and texts', when: 'Oct 9, 8:21 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'pickup 9900456', type: 'Confirmation on a pickup', stage: 'Shadow', status: 'prog',
     ref: 'Pickup 9900456', by: 'Your team', statusNote: 'Watching for your team\'s reply',
-    ask: 'This request type is in Shadow, so the Operator sends nothing. It predicted a reply and will compare it with what your team sends.', cta: '',
+    ask: 'This situation is in Shadow, so the Operator sends nothing. It predicted a reply and will compare it with what your team sends.', cta: '',
     asked: 'Confirmation that pickup 9900456 is scheduled.',
     did: 'Predicted your team would confirm the pickup for Oct 10. Nothing was sent.',
     msgs: [
@@ -129,35 +129,35 @@ export const ACTIVITY: ActivityRow[] = [
       { title: 'Watching for your team\'s reply', sub: 'Will compare once it is sent', mark: 'wait' }
     ] },
   { id: 'r3', agent: 'Email and texts', when: 'Oct 9, 8:20 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
-    about: 'Pickup yesterday', type: 'New request type', stage: 'Learn', status: 'needs',
+    about: 'Pickup yesterday', type: 'New situation', stage: 'Learn', status: 'needs',
     ref: 'None found', by: 'Not handled yet', statusNote: 'New kind of request',
-    ask: 'Name this request type. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
+    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
     asked: 'Why yesterday\'s pickup did not happen. No pickup number was given.',
-    did: 'Could not match it to a request type it knows. Nothing was sent.',
+    did: 'Could not match it to a situation it knows. Nothing was sent.',
     msgs: [
       { who: 'Alex Rivera', addr: 'alex@example.test', time: 'Oct 9, 8:20 AM', body: 'Hi,\nWe had a pickup scheduled yesterday and nobody came. What happened?\nAlex' }
     ],
     steps: [
       { title: 'Email received', sub: 'Gmail · Oct 9, 8:20 AM' },
-      { title: 'No matching request type', sub: 'Added to Learn as a new request type' },
+      { title: 'No matching situation', sub: 'Added to Learn as a new situation' },
       { title: 'Waiting for a name', sub: 'In your Inbox', mark: 'wait' }
     ] },
   { id: 'r4', agent: 'Email and texts', when: 'Oct 8, 1:02 PM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
-    about: 'Pricing on our last shipment', type: 'New request type', stage: 'Learn', status: 'needs',
+    about: 'Pricing on our last shipment', type: 'New situation', stage: 'Learn', status: 'needs',
     ref: 'None found', by: 'Not handled yet', statusNote: 'New kind of request',
-    ask: 'Name this request type. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
+    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
     asked: 'The price charged on their most recent shipment.',
-    did: 'Could not match it to a request type it knows. Nothing was sent.',
+    did: 'Could not match it to a situation it knows. Nothing was sent.',
     msgs: [
       { who: 'Alex Rivera', addr: 'alex@example.test', time: 'Oct 8, 1:02 PM', body: 'Can you send over the pricing on our last shipment?\nAlex' }
     ],
     steps: [
       { title: 'Email received', sub: 'Gmail · Oct 8, 1:02 PM' },
-      { title: 'No matching request type', sub: 'Added to Learn as a new request type' },
+      { title: 'No matching situation', sub: 'Added to Learn as a new situation' },
       { title: 'Waiting for a name', sub: 'In your Inbox', mark: 'wait' }
     ] },
   { id: 'r5', agent: 'Email and texts', when: 'Oct 8, 1:01 PM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
-    about: 'PRO 0300100123 Freight Charges', type: 'New request type', stage: 'Learn', status: 'done',
+    about: 'PRO 0300100123 Freight Charges', type: 'New situation', stage: 'Learn', status: 'done',
     ref: 'PRO 0300100123', by: 'Operator, approved by Jordan Lee', statusNote: 'Forwarded after Jordan Lee approved',
     asked: 'A question about the freight charges on PRO 0300100123.',
     did: 'Suggested forwarding it to billing. Jordan Lee approved, and it went to your escalation contact.',

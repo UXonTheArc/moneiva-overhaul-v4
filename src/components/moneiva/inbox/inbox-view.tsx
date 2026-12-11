@@ -71,7 +71,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "reply", label: "Replies" },
   { id: "call", label: "Calls" },
-  { id: "new", label: "New request types" },
+  { id: "new", label: "New situations" },
 ];
 
 const DONE: Record<DoneKind, { label: string; text: string; ok: boolean }> = {
@@ -335,13 +335,13 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
               <Popover open={typeMenu} onOpenChange={setTypeMenu}>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="w-24 text-xs font-medium text-muted-foreground">
-                    {cur.kind === "new" ? "Stage" : "Request type"}
+                    {cur.kind === "new" ? "Stage" : "Situation"}
                   </span>
                   <PopoverAnchor asChild>
                     <span className="flex flex-wrap items-center gap-2.5">
                       {cur.kind === "new" ? (
                         <>
-                          <ToneBadge tone="muted">New request type</ToneBadge>
+                          <ToneBadge tone="muted">New situation</ToneBadge>
                           <ToneBadge tone="muted">Learn, once named</ToneBadge>
                         </>
                       ) : typeNow ? (
@@ -386,7 +386,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                   }}
                   onNew={() => {
                     setTypeMenu(false);
-                    toast("Name a new request type", {
+                    toast("Name a new situation", {
                       description: "It starts in Learn. Find it in Playbook.",
                     });
                   }}
@@ -668,7 +668,7 @@ function ListRow({
       <span className="text-[13px] text-muted-foreground">{i.line}</span>
       <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
         {i.kind === "new" ? (
-          <ToneBadge tone="amber">New request type</ToneBadge>
+          <ToneBadge tone="amber">New situation</ToneBadge>
         ) : (
           <ToneBadge tone="muted">
             {i.kind === "reply" ? "Reply to approve" : "Call to return"}
@@ -716,8 +716,8 @@ function TypeMenu({
       <div className="relative m-1 mb-1.5">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Search request types"
-          placeholder="Search request types"
+          aria-label="Search situations"
+          placeholder="Search situations"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="h-8 pl-8 text-[13px]"
@@ -725,7 +725,7 @@ function TypeMenu({
       </div>
       <div
         role="listbox"
-        aria-label="Request types"
+        aria-label="Situations"
         className="flex max-h-[360px] flex-col overflow-y-auto"
       >
         {stages.map((s) => {
@@ -769,7 +769,7 @@ function TypeMenu({
           <span className="inline-grid w-4 place-items-center">
             <Plus className="size-3.5" />
           </span>
-          Name a new request type
+          Name a new situation
         </button>
       </div>
     </PopoverContent>
@@ -918,8 +918,8 @@ function ReplyMain({
               <span>
                 The changes you make are saved as a correction, so the Operator
                 learns from them. You&apos;ll see it in{" "}
-                <Link href="/teach" className="underline underline-offset-2">
-                  Teach
+                <Link href="/training" className="underline underline-offset-2">
+                  Training
                 </Link>
                 .
               </span>

@@ -48,11 +48,11 @@ export function OperatorOverview() {
           </span>
         }
         title="The Operator"
-        description="The brain behind your customer service desk. It learns how your team works through its learning agents, and each request type earns its way from Learn to Autopilot."
+        description="The brain behind your customer service desk. It learns how your team works through its learning agents, and each situation earns its way from Learn to Autopilot."
         actions={
           <>
             <Button asChild>
-              <Link href="/teach">Teach it</Link>
+              <Link href="/training">Open Training</Link>
             </Button>
             <Button asChild variant="outline">
               <Link href="/playbook">Open Playbook</Link>
@@ -64,8 +64,8 @@ export function OperatorOverview() {
       {/* What it knows */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          { n: FACT_COUNT, label: "facts it knows", sub: "From your documents and past email", href: "/teach?tab=documents" },
-          { n: REQUEST_TYPES.length, label: "request types", sub: `${toName.length} new ones to name`, href: "/playbook" },
+          { n: FACT_COUNT, label: "facts it knows", sub: "From your documents and past email", href: "/training?tab=documents" },
+          { n: REQUEST_TYPES.length, label: "situations", sub: `${toName.length} new ones to name`, href: "/playbook" },
           { n: RULES.length, label: "rules your team set", sub: "Always followed, at every step", href: "/playbook?tab=rules" },
         ].map((s) => (
           <Link key={s.label} href={s.href} className="group">
@@ -82,7 +82,7 @@ export function OperatorOverview() {
       <section className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-lg font-medium">How much it does on its own</h2>
-          <span className="text-muted-foreground">Every request type moves through four steps. Your team decides when it moves up.</span>
+          <span className="text-muted-foreground">Every situation moves through four steps. Your team decides when it moves up.</span>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {all.map(({ stage, count }, i) => (
@@ -129,7 +129,7 @@ export function OperatorOverview() {
                     )}
                   </div>
                   <span className="text-[13px] text-muted-foreground">
-                    {types.length} request types: {split.filter((s) => s.count).map((s) => `${s.count} in ${s.stage}`).join(", ")}
+                    {types.length} situations: {split.filter((s) => s.count).map((s) => `${s.count} in ${s.stage}`).join(", ")}
                   </span>
                 </div>
                 <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5 text-[13px]">

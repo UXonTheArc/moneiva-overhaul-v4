@@ -18,10 +18,10 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { Textarea } from "@/components/ui/textarea"
 import { REQUEST_TYPES } from "@/lib/moneiva/data"
 
-const ALL = "All request types"
+const ALL = "All situations"
 const NEW_ONE = "Name a new one"
 
-/** Request type names for a picker, with the current one first when it is not a known type yet. */
+/** Situation names for a picker, with the current one first when it is not a known type yet. */
 function typeOptions(current: string, withAll: boolean) {
   const names = REQUEST_TYPES.map((t) => t.name)
   const list = names.includes(current) || current === ALL ? names : [current, ...names]
@@ -90,7 +90,7 @@ function RuleForm({
       <DialogHeader>
         <DialogTitle>Make a rule</DialogTitle>
         <DialogDescription>
-          Rules apply to every email of this request type. You can turn a rule off on the Playbook Rules tab.
+          Rules apply to every email of this situation. You can turn a rule off on the Playbook Rules tab.
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">
@@ -187,11 +187,11 @@ function NotRightForm({
     <>
       <DialogHeader>
         <DialogTitle>What should have happened?</DialogTitle>
-        <DialogDescription>Your correction teaches the Operator. It shows up in Playbook under this request type.</DialogDescription>
+        <DialogDescription>Your correction teaches the Operator. It shows up in Playbook under this situation.</DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="fix-type">Request type</Label>
+          <Label htmlFor="fix-type">Situation</Label>
           <Select value={type} onValueChange={setType}>
             <SelectTrigger id="fix-type" className="w-full">
               <SelectValue />

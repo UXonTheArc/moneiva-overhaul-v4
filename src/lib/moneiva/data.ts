@@ -9,7 +9,7 @@ export const ORG = { name: "Acme Logistics", initials: "AL" }
 export const ME = { name: "Taylor Morgan", email: "taylor@example.test", initials: "TM" }
 
 /**
- * Request types and where each one is on the Operator's journey.
+ * Situations and where each one is on the Operator's journey.
  * Learn: line = an example email subject.
  * Shadow: matched of predictions matched your team.
  * Review: matched of replies approved as written.
@@ -46,7 +46,7 @@ export const RULES: Rule[] = [
   { text: "Never quote a rate. Forward the email to billing.", requestType: "Billing or rate dispute", source: "Added by hand", by: "Jordan Lee", on: "Sep 20", active: true },
   { text: "If the PRO doesn't pull up, say the freight hasn't been picked up yet and share the pickup number.", requestType: "PRO tracking request", source: "From a correction in Inbox", by: "Jordan Lee", on: "Sep 18", active: true },
   { text: "Don't reply to auto-replies or out of office messages.", requestType: "Auto-reply or out of office", source: "Added by hand", by: "Taylor Morgan", on: "Sep 16", active: true },
-  { text: "Sign every reply \"Customer Service Team\".", requestType: "All request types", source: "Added by hand", by: "Taylor Morgan", on: "Sep 16", active: false }
+  { text: "Sign every reply \"Customer Service Team\".", requestType: "All situations", source: "Added by hand", by: "Taylor Morgan", on: "Sep 16", active: false }
 ]
 
 export type Doc = { name: string; kind: string; facts: string; by: string; on: string; state: string }

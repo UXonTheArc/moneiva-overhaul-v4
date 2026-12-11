@@ -105,7 +105,7 @@ export function RuleDialog({
         <DialogHeader>
           <DialogTitle className="font-medium">Make a rule</DialogTitle>
           <DialogDescription>
-            Rules apply to every email of this request type. You can turn a rule off on the Playbook Rules tab.
+            Rules apply to every email of this situation. You can turn a rule off on the Playbook Rules tab.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">

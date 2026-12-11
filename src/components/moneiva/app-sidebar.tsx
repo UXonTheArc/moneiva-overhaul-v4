@@ -68,7 +68,7 @@ const NAV: NavGroup[] = [
     label: "Operator",
     items: [
       { title: "Overview", icon: Brain, href: "/operator" },
-      { title: "Teach", icon: GraduationCap, href: "/teach" },
+      { title: "Training", icon: GraduationCap, href: "/training" },
       { title: "Playbook", icon: FileText, href: "/playbook" },
     ],
   },

@@ -104,7 +104,7 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
               <TableHead className="w-[140px] pl-4">When</TableHead>
               <TableHead className="w-[200px]">From</TableHead>
               <TableHead>About</TableHead>
-              <TableHead className="w-[220px]">Request type</TableHead>
+              <TableHead className="w-[220px]">Situation</TableHead>
               <TableHead className="w-[140px] pr-4">Status</TableHead>
             </TableRow>
           </TableHeader>
