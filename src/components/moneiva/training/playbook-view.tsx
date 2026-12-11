@@ -290,7 +290,6 @@ export function PlaybookView({
                     onMoveUp={() => setMoveUpOpen(true)}
                     onChangeStage={(to) => moveTo(cur.name, to)}
                   />
-                  <SituationSummary t={cur} />
                   <RulesThatApply t={cur} rules={rules} onAdd={() => setRuleFor(cur.name)} />
                   <WhatItKnows open={openGroups} setOpen={setOpenGroups} />
                 </>
@@ -455,6 +454,8 @@ function TypeDetail({
       {t.stage === "Autopilot" ? (
         <div className="rounded-lg border bg-muted/50 px-[18px] py-4 text-[13px] text-muted-foreground">{t.line}</div>
       ) : null}
+
+      <SituationSummary t={t} embedded />
     </Card>
   )
 }

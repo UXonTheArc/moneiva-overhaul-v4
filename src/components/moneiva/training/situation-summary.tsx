@@ -35,7 +35,7 @@ const STAGE_LINE: Record<RequestType["stage"], string> = {
  * The Playbook summary for one situation: the latest real example as a short story.
  * The question, the steps taken (and who took them), and the result.
  */
-export function SituationSummary({ t, compact = false, onOpen }: { t: RequestType; compact?: boolean; onOpen?: () => void }) {
+export function SituationSummary({ t, compact = false, embedded = false, onOpen }: { t: RequestType; compact?: boolean; embedded?: boolean; onOpen?: () => void }) {
   const s = STORIES[t.name]
   if (!s) return null
   const out = OUTCOME[s.outcome]
@@ -81,9 +81,10 @@ export function SituationSummary({ t, compact = false, onOpen }: { t: RequestTyp
     )
   }
 
-  return (
-    <Card className="gap-0 py-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-6 py-4">
+  // Embedded: the bottom section of the situation's top card, under its stage status.
+  const inner = (
+    <>
+      <div className={cn("flex flex-wrap items-baseline justify-between gap-2 px-6", embedded ? "pt-4 pb-1" : "border-b py-4")}>
         <div className="flex flex-col gap-0.5">
           <span className="font-semibold">What happened last time</span>
           <span className="text-[13px] text-muted-foreground">{STAGE_LINE[t.stage]}</span>
@@ -128,8 +129,9 @@ export function SituationSummary({ t, compact = false, onOpen }: { t: RequestTyp
           </div>
         </Beat>
       </ol>
-    </Card>
+    </>
   )
+  return embedded ? <div className="-mx-6 -mb-[22px] flex flex-col border-t">{inner}</div> : <Card className="gap-0 py-0">{inner}</Card>
 }
 
 function Part({ label, children }: { label: string; children: React.ReactNode }) {

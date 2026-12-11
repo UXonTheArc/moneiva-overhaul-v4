@@ -8,7 +8,6 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { FACT_COUNT, NEW_DOC } from "@/lib/moneiva/playbook-data"
 import { INBOXES, scopeLine, type InboxSource } from "@/lib/moneiva/inbox-sources-data"
 import { DocumentsTab, useDocRows } from "./documents-tab"
@@ -23,16 +22,17 @@ import { InboxDialog, State } from "./sources"
 export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { initialDocsOpen?: boolean; initialDoc?: string | null }) {
   const [inboxes, setInboxes] = useState<InboxSource[]>(INBOXES)
   const [edit, setEdit] = useState<InboxSource | "new" | null>(null)
-  const [inboxOpen, setInboxOpen] = useState(false)
-  const [docsOpen, setDocsOpen] = useState(initialDocsOpen)
+  // Works like tabs: at most one of the two is open, and its details show full width under both.
+  const [openTab, setOpenTab] = useState<"inboxes" | "documents" | null>(initialDocsOpen ? "documents" : null)
+  const toggle = (t: "inboxes" | "documents") => setOpenTab((cur) => (cur === t ? null : t))
   const [openDoc, setOpenDoc] = useState<string | null>(initialDoc)
   const { rows, upload } = useDocRows((name) => {
-    setDocsOpen(true)
+    setOpenTab("documents")
     setOpenDoc(name)
   })
   // Deep link (/training?tab=documents): open Documents and bring it into view.
   useEffect(() => {
-    if (initialDocsOpen) document.getElementById("documents")?.scrollIntoView({ block: "start" })
+    if (initialDocsOpen) document.getElementById("learns-from")?.scrollIntoView({ block: "start" })
   }, [initialDocsOpen])
   const agents = [...new Set(inboxes.map((i) => i.agent))]
   const reading = inboxes.filter((i) => i.state === "reading").length
@@ -41,27 +41,52 @@ export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { ini
   const docsReading = rows.filter((d) => d.state !== "Read").length
 
   return (
-    <section className="flex flex-col gap-3">
-      <Expander
-        id="inboxes"
-        open={inboxOpen}
-        onOpenChange={setInboxOpen}
-        icon={<Mail className="size-[18px]" />}
-        title="Inboxes"
-        summary={
-          <>
-            {inboxes.length} connected · {threads.toLocaleString()} threads read ·{" "}
-            {agents.length === 1 ? `all answered by ${agents[0]}` : `answered by ${agents.length} agents`}
-            {reading ? <Reading n={reading} /> : null}
-          </>
-        }
-        peek={inboxes.map((i) => i.address).join(", ")}
-        action={
-          <Button size="sm" onClick={() => setEdit("new")}>
-            <Plus /> Add inbox
-          </Button>
-        }
-      >
+    <section id="learns-from" className="flex scroll-mt-20 flex-col">
+      <div role="tablist" aria-label="What it learns from" className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SourceTab
+          id="inboxes"
+          open={openTab === "inboxes"}
+          onToggle={() => toggle("inboxes")}
+          icon={<Mail className="size-[18px]" />}
+          title="Inboxes"
+          summary={
+            <>
+              {inboxes.length} connected · {threads.toLocaleString()} threads read
+              {reading ? <Reading n={reading} /> : null}
+            </>
+          }
+          peek={agents.length === 1 ? `All answered by ${agents[0]}` : `Answered by ${agents.length} agents`}
+          action={
+            <Button size="sm" onClick={() => setEdit("new")}>
+              <Plus /> Add inbox
+            </Button>
+          }
+        />
+        <SourceTab
+          id="documents"
+          open={openTab === "documents"}
+          onToggle={() => toggle("documents")}
+          icon={<FileText className="size-[18px]" />}
+          title="Documents"
+          summary={
+            <>
+              {rows.length} documents · {facts} facts learned
+              {docsReading ? <Reading n={docsReading} /> : null}
+            </>
+          }
+          peek="Guides, rate sheets, dock hours"
+          action={
+            <Button size="sm" onClick={upload}>
+              <Upload /> Upload documents
+            </Button>
+          }
+        />
+      </div>
+
+      {openTab ? (
+        <Card role="tabpanel" id={`${openTab}-panel`} aria-label={openTab === "inboxes" ? "Inboxes" : "Documents"} className="mt-3 gap-0 py-0">
+          {openTab === "inboxes" ? (
+            <>
         {agents.map((agent) => {
           const list = inboxes.filter((i) => i.agent === agent)
           return (
@@ -105,34 +130,17 @@ export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { ini
             </div>
           )
         })}
-      </Expander>
-
-      <Expander
-        id="documents"
-        open={docsOpen}
-        onOpenChange={setDocsOpen}
-        icon={<FileText className="size-[18px]" />}
-        title="Documents"
-        summary={
-          <>
-            {rows.length} documents · {facts} facts learned
-            {docsReading ? <Reading n={docsReading} /> : null}
-          </>
-        }
-        peek={rows.map((d) => d.name).join(", ")}
-        action={
-          <Button size="sm" onClick={upload}>
-            <Upload /> Upload documents
-          </Button>
-        }
-      >
+            </>
+          ) : (
         <div className="flex flex-col gap-3 px-[18px] py-4">
           <span className="text-[13px] text-muted-foreground">
             What the Operator read to learn your business. Open a document to see each fact it learned, and fix anything that&apos;s wrong.
           </span>
           <DocumentsTab rows={rows} openDoc={openDoc} setOpenDoc={setOpenDoc} onUpload={upload} />
         </div>
-      </Expander>
+          )}
+        </Card>
+      ) : null}
 
       <InboxDialog
         target={edit}
@@ -140,7 +148,7 @@ export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { ini
         onSave={(i, isNew) => {
           setInboxes((all) => (isNew ? [...all, i] : all.map((x) => (x.address === i.address ? i : x))))
           setEdit(null)
-          if (isNew) setInboxOpen(true)
+          if (isNew) setOpenTab("inboxes")
           toast.success(isNew ? `${i.address} connected` : `${i.address} updated`, {
             description: i.scope === "new" ? "It starts learning from the next email." : "New threads show up under Check first as they're read.",
           })
@@ -158,52 +166,56 @@ function Reading({ n }: { n: number }) {
   )
 }
 
-/** A card that shows a summary line and its main button when closed, and its details when open. */
-function Expander({
+/** One of the two tab-like tiles. Same height as its neighbour; the open one is outlined, and its details show below both. */
+function SourceTab({
   id,
   open,
-  onOpenChange,
+  onToggle,
   icon,
   title,
   summary,
   peek,
   action,
-  children,
 }: {
   id: string
   open: boolean
-  onOpenChange: (o: boolean) => void
+  onToggle: () => void
   icon: React.ReactNode
   title: string
   summary: React.ReactNode
   peek: string
   action: React.ReactNode
-  children: React.ReactNode
 }) {
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} asChild>
-      <Card id={id} className="scroll-mt-20 gap-0 py-0">
-        <div className="flex flex-wrap items-center gap-3 px-[18px] py-3.5">
-          <CollapsibleTrigger className="flex min-w-0 flex-[1_1_320px] items-center gap-3 text-left" aria-label={`${open ? "Hide" : "Show"} ${title.toLowerCase()}`}>
-            <span className="grid size-9 flex-none place-items-center rounded-lg bg-indigo-50 text-blue-800 dark:bg-indigo-950 dark:text-blue-200">{icon}</span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-medium">{title}</span>
-              <span className="text-[13px] text-muted-foreground">{summary}</span>
-              {!open ? <span className="truncate text-xs text-muted-foreground/80">{peek}</span> : null}
+    <Card
+      id={id}
+      className={cn(
+        "relative h-full gap-0 py-0 transition-colors",
+        open ? "border-blue-600 ring-1 ring-blue-600 dark:border-blue-500 dark:ring-blue-500" : "hover:bg-muted/30"
+      )}
+    >
+      <div className="flex h-full items-center gap-3 px-[18px] py-3.5">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={open}
+          aria-controls={`${id}-panel`}
+          onClick={onToggle}
+          className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-left after:absolute after:inset-0 after:content-['']"
+        >
+          <span className="grid size-9 flex-none place-items-center rounded-lg bg-indigo-50 text-blue-800 dark:bg-indigo-950 dark:text-blue-200">{icon}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex items-center gap-1.5 font-medium">
+              {title}
+              <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
             </span>
-          </CollapsibleTrigger>
-          <div className="flex items-center gap-1.5">
-            {action}
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-muted-foreground">
-                {open ? "Hide" : "Show all"}
-                <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-              </Button>
-            </CollapsibleTrigger>
-          </div>
-        </div>
-        <CollapsibleContent className="border-t">{children}</CollapsibleContent>
-      </Card>
-    </Collapsible>
+            <span className="text-[13px] text-muted-foreground">{summary}</span>
+            <span className="truncate text-xs text-muted-foreground/80">{peek}</span>
+          </span>
+        </button>
+        {/* Above the tile-wide click area, so the button does its own job. */}
+        <div className="relative z-10 flex-none">{action}</div>
+      </div>
+    </Card>
   )
 }
