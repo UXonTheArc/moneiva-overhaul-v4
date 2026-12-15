@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { WhereItWorks } from "./where-it-works"
 import { agentById, isLearning } from "@/lib/moneiva/agents-data"
 import { AGENT_STATUS_OPTIONS, FLOWS, requestTypesFor, type AgentId } from "@/lib/moneiva/agents-extra-data"
 import type { AgentStatus } from "@/lib/moneiva/data"
@@ -25,7 +26,7 @@ import { KindIcon } from "./kind-icon"
 import { MenuItem, StatusMenu } from "./menus"
 import { useQuery } from "./use-query"
 
-const TABS = ["profile", "types", "flow", "tools", "data"] as const
+const TABS = ["profile", "where", "types", "flow", "tools", "data"] as const
 type Tab = (typeof TABS)[number]
 
 const NEW_STEP: Record<string, string> = {
@@ -126,7 +127,7 @@ export function AgentDetail({ id, custom }: { id: AgentId; custom?: NewAgent }) 
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-[230px]">
                 <MenuItem label="History" sub="Every change, who made it, and when" />
-                <MenuItem label="Workflows that use it" onSelect={() => goTab("flow")} />
+                <MenuItem label="Where it works" onSelect={() => goTab("where")} />
                 <MenuItem label="Duplicate" />
                 <DropdownMenuSeparator />
                 <MenuItem label="Delete agent" sub="Its history stays in Activity" danger />
@@ -165,6 +166,7 @@ export function AgentDetail({ id, custom }: { id: AgentId; custom?: NewAgent }) 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden scrollbar-none">
             <TabsTrigger value="profile">Profile</TabsTrigger>
+            <TabsTrigger value="where">Where it works</TabsTrigger>
             <TabsTrigger value="types">
               Situations<span className="ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground">{typeCount}</span>
             </TabsTrigger>
@@ -226,6 +228,9 @@ export function AgentDetail({ id, custom }: { id: AgentId; custom?: NewAgent }) 
         </div>
         <TabsContent value="profile">
           <ProfileTab agent={agent} />
+        </TabsContent>
+        <TabsContent value="where">
+          <WhereItWorks agent={agent} />
         </TabsContent>
         <TabsContent value="types">
           <TypesTab agent={agent} />

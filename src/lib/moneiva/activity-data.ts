@@ -51,7 +51,7 @@ export const STATUS_DOT: Record<ActivityStatus, string> = {
 
 export type FilterKey = "agent" | "channel" | "status" | "type"
 export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] = [
-  { key: "agent", title: "Agent", opts: ["Email and texts", "Inbound phone line", "Carrier check calls"] },
+  { key: "agent", title: "Agent", opts: ["Email and texts", "Inbound phone line", "Carrier check calls", "OS&D check calls", "Catalog updates"] },
   { key: "channel", title: "Channel", opts: ["Email", "Inbound call", "Outbound call", "Text message"] },
   { key: "status", title: "Status", opts: ["needs", "prog", "done", "fail", "ign"] },
   {

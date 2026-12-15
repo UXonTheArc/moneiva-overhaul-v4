@@ -24,6 +24,7 @@ import type { AgentStatus } from "@/lib/moneiva/data"
 
 import { MenuItem } from "./menus"
 import { useQuery } from "./use-query"
+import { SolutionsStrip } from "./solutions-strip"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
 
@@ -64,6 +65,9 @@ export function AutomationsList() {
         }
       />
 
+      <SolutionsStrip />
+
+      <h2 className="-mb-2 text-lg font-medium">All workflows</h2>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative max-w-[360px] flex-[1_1_260px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -156,6 +160,11 @@ export function AutomationsList() {
                         <span className="font-medium">{r.name}</span>
                       )}
                       <span className="text-xs text-muted-foreground">{r.desc}</span>
+                      {r.id === "osd" ? (
+                        <Link href="/workflows/solutions/email-classification?part=damage" className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-indigo-50 px-1.5 text-[11px] font-medium text-blue-800 hover:underline dark:bg-indigo-950 dark:text-blue-200">
+                          Part of Email classification · called by 1
+                        </Link>
+                      ) : null}
                     </div>
                   </TableCell>
                   <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">{r.trigger}</TableCell>

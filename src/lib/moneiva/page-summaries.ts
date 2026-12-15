@@ -97,7 +97,11 @@ const S: Record<string, PageSummary> = {
       { n: "5", label: "live workflows", tone: "green" },
       { n: "1", label: "couldn't finish today", tone: "red" },
     ],
-    points: ["Each one starts on something: a new email, a file, or a time of day.", "It hands work to agents and people, step by step.", "Open one to see its canvas."],
+    points: [
+      "Each one starts on something: a new email, a file, or a time of day.",
+      "Solutions group workflows that do one job together, so you turn them on and off as one.",
+      "Open one to see its canvas.",
+    ],
     deep: "Deep dive shows triggers, agents used and the last run for each.",
   },
   "/workflows/damage-report": {

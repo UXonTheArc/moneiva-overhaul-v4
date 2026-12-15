@@ -7,12 +7,34 @@ import { cn } from "@/lib/utils"
 import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
 import { AUTOMATIONS, SIMPLE_FLOWS } from "@/lib/moneiva/automations-data"
 import { summaryFor, type PageSummary as Summary } from "@/lib/moneiva/page-summaries"
+import { solutionById } from "@/lib/moneiva/solutions-data"
 
 const TONE = {
   blue: "text-blue-700 dark:text-blue-300",
   amber: "text-amber-700 dark:text-amber-300",
   red: "text-red-700 dark:text-red-300",
   green: "text-green-700 dark:text-green-300",
+}
+
+function fromSolution(path: string): Summary | null {
+  if (!path.startsWith("/workflows/solutions/")) return null
+  const sol = solutionById(path.split("/")[3])
+  if (!sol) return null
+  const roots = sol.parts.filter((p) => p.start.kind !== "called")
+  return {
+    purpose: sol.desc,
+    stats: sol.today.map((t) => ({ n: t.n, label: t.label, tone: "blue" as const })),
+    points: roots.map((r) => {
+      const calls = (r.calls ?? []).map((c) => sol.parts.find((p) => p.id === c.id)!)
+      const start = r.start.kind === "schedule" ? r.start.text.toLowerCase() : `when there's a ${r.start.text.toLowerCase()}`
+      return calls.length > 2
+        ? `${r.name}, ${start}, then hands each one to the right workflow (${calls.length} kinds).`
+        : calls.length
+          ? `${r.name} runs ${start}, then starts "${calls.map((c) => c.name).join(", ")}" ${r.calls![0].how}.`
+          : `${r.name} runs ${start}.`
+    }),
+    deep: "Deep dive shows the map of how they connect and each workflow's details.",
+  }
 }
 
 function fromFlow(path: string): Summary | null {
@@ -33,7 +55,7 @@ export function PageSummary() {
   const path = usePathname()
   const mode = useViewMode()
   if (mode !== "simple") return null
-  const s = fromFlow(path) ?? summaryFor(path)
+  const s = fromSolution(path) ?? fromFlow(path) ?? summaryFor(path)
   if (!s) return null
   return (
     <section

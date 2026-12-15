@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Lock, Play, Plus, Trash2, X } from "lucide-react";
-import Link from "next/link";
+import Link from "next/link"
+import { activityForAgent } from "@/lib/moneiva/solutions-data";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -290,13 +291,19 @@ export function TypesTab({ agent }: { agent: Agent }) {
             return (
               <TableRow key={t.name}>
                 <TableCell className="py-2.5">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-medium">{t.name}</span>
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <span className="w-full font-medium">{t.name}</span>
                     <Link
                       href={`/playbook?type=${encodeURIComponent(t.name)}`}
                       className="text-xs text-blue-600 hover:underline dark:text-blue-400"
                     >
                       See in Playbook
+                    </Link>
+                    <Link
+                      href={activityForAgent(agent.name, t.name)}
+                      className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      See activity
                     </Link>
                   </div>
                 </TableCell>
