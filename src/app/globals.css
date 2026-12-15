@@ -133,7 +133,7 @@
   }
 }
 
-/* Simple / Deep dive switch: a soft focus-pull between the two levels of detail. */
+/* Explain this page on and off: a soft focus-pull between the two levels of detail. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 480ms;
@@ -168,4 +168,28 @@ html[data-view-to="deep"]::view-transition-new(root) {
     filter: blur(6px);
     transform: translateY(10px);
   }
+}
+
+/* Explained view: the Minimal look. Gray page, white rounded cards without borders, Apple system font, one blue. */
+html[data-view="simple"] body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), system-ui, sans-serif;
+}
+html[data-view="simple"] [data-slot="sidebar-inset"] {
+  background: #f5f5f7;
+}
+html[data-view="simple"] [data-slot="sidebar-inset"] > header {
+  background: rgb(245 245 247 / 0.8);
+  backdrop-filter: saturate(1.5) blur(20px);
+  border-color: rgb(0 0 0 / 0.06);
+}
+html[data-view="simple"] [data-slot="sidebar-inset"] [data-slot="card"] {
+  border-color: transparent;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+html.dark[data-view="simple"] [data-slot="sidebar-inset"] {
+  background: #000;
+}
+html.dark[data-view="simple"] [data-slot="sidebar-inset"] > header {
+  background: rgb(0 0 0 / 0.8);
 }

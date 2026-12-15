@@ -1,14 +1,13 @@
 "use client"
 
-import { useSyncExternalStore, type ReactNode } from "react"
-import { Layers, Sparkles } from "lucide-react"
+import { useEffect, useSyncExternalStore, type ReactNode } from "react"
+import { Sparkles } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 /**
- * Simple / Deep dive, like a light and dark switch for detail.
- * Simple: each page leads with a plain-language summary and hides the weeds.
- * Deep dive: everything, as before. The choice is remembered on this device.
+ * "Explain this page": on ("simple"), each page leads with a plain-language summary and hides the weeds.
+ * Off ("deep", the default): everything. The choice is remembered on this device.
  */
 export type ViewMode = "simple" | "deep"
 
@@ -54,55 +53,41 @@ export function setViewMode(next: ViewMode) {
   } else apply()
 }
 
-/** Only in Deep dive. */
+/** Only on the full page (Explain this page is off). */
 export function Deep({ children }: { children: ReactNode }) {
   return useViewMode() === "deep" ? <>{children}</> : null
 }
 
-/** Only in Simple. */
+/** Only while Explain this page is on. */
 export function Simple({ children }: { children: ReactNode }) {
   return useViewMode() === "simple" ? <>{children}</> : null
 }
 
-/** The switch in the top bar of every page. A sliding thumb, like a theme toggle. */
+/**
+ * One button in the top bar of every page: "Explain this page".
+ * On, the page leads with a plain-language summary and trims to the essentials. Off (the default), the full page.
+ */
 export function ViewModeToggle({ className }: { className?: string }) {
-  const mode = useViewMode()
-  const opts = [
-    { v: "simple" as const, label: "Simple", icon: Sparkles },
-    { v: "deep" as const, label: "Deep dive", icon: Layers },
-  ]
+  const on = useViewMode() === "simple"
+  // Lets the stylesheet give the explained view the Minimal look (gray page, white rounded cards, Apple system font).
+  useEffect(() => {
+    document.documentElement.dataset.view = on ? "simple" : "deep"
+  }, [on])
   return (
-    <div
-      role="radiogroup"
-      aria-label="How much detail"
-      className={cn("relative inline-grid h-8 grid-cols-2 items-center rounded-full bg-muted p-[3px] text-[13px] font-medium", className)}
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setViewMode(on ? "deep" : "simple")}
+      className={cn(
+        "group inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-all duration-300",
+        on
+          ? "border-blue-600 bg-blue-600 text-white shadow-[0_0_0_4px_rgb(37_99_235/0.15)] hover:bg-blue-700"
+          : "border-border bg-background text-foreground hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950",
+        className
+      )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-background shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] dark:ring-white/10",
-          mode === "deep" && "translate-x-full"
-        )}
-      />
-      {opts.map((o) => {
-        const on = mode === o.v
-        return (
-          <button
-            key={o.v}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => !on && setViewMode(o.v)}
-            className={cn(
-              "relative z-10 inline-flex h-full items-center justify-center gap-1.5 rounded-full px-3 transition-colors",
-              on ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <o.icon className={cn("size-3.5 transition-transform duration-300", on && o.v === "simple" && "rotate-12 scale-110 text-blue-600 dark:text-blue-400")} />
-            {o.label}
-          </button>
-        )
-      })}
-    </div>
+      <Sparkles className={cn("size-3.5 transition-transform duration-500", on ? "rotate-[20deg] scale-110" : "text-blue-600 group-hover:rotate-12 dark:text-blue-400")} />
+      {on ? "Hide explanation" : "Explain this page"}
+    </button>
   )
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { Layers, Sparkles } from "lucide-react"
+import { ArrowRight, Sparkles } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
@@ -33,7 +33,7 @@ function fromSolution(path: string): Summary | null {
           ? `${r.name} runs ${start}, then starts "${calls.map((c) => c.name).join(", ")}" ${r.calls![0].how}.`
           : `${r.name} runs ${start}.`
     }),
-    deep: "Deep dive shows the map of how they connect and each workflow's details.",
+    deep: "The full page shows the map of how they connect and each workflow's details.",
   }
 }
 
@@ -46,7 +46,7 @@ function fromFlow(path: string): Summary | null {
   return {
     purpose: row.desc + ".",
     points: steps.map((s, i) => `${i + 1}. ${s.title}.`),
-    deep: "Deep dive shows the full canvas with every branch.",
+    deep: "The full page shows the canvas with every branch.",
   }
 }
 
@@ -57,42 +57,45 @@ export function PageSummary() {
   if (mode !== "simple") return null
   const s = fromSolution(path) ?? fromFlow(path) ?? summaryFor(path)
   if (!s) return null
+  // Styled like the Minimal version: no frame, big bold type, white rounded cards on the gray page, one blue.
   return (
-    <section
-      aria-label="In short"
-      className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 via-background to-background p-6 dark:border-blue-950 dark:from-blue-950/50"
-    >
-      <div className="flex items-center gap-2 text-[13px] font-semibold tracking-wide text-blue-700 uppercase dark:text-blue-300">
-        <Sparkles className="size-4" /> In short
+    <section aria-label="Explained" className="mv-explain flex flex-col gap-5 py-2">
+      <div>
+        <p className="mb-1 inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
+          <Sparkles className="size-3.5 text-[#2f6fd0]" /> Explained
+        </p>
+        <p className="max-w-3xl text-[28px] leading-tight font-bold tracking-tight text-[#1d1d1f] sm:text-[32px] dark:text-gray-50">{s.purpose}</p>
       </div>
-      <p className="mt-2 max-w-3xl text-[20px] leading-snug font-semibold tracking-tight text-gray-900 dark:text-gray-50">{s.purpose}</p>
 
       {s.stats?.length ? (
-        <div className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
+        <div className={cn("grid gap-3", s.stats.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
           {s.stats.map((x) => (
-            <div key={x.label} className="flex flex-col">
-              <span className={cn("text-[34px] leading-none font-bold tracking-tight tabular-nums", x.tone ? TONE[x.tone] : "")}>{x.n}</span>
-              <span className="mt-1 text-[13px] text-muted-foreground">{x.label}</span>
+            <div key={x.label} className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:bg-zinc-900">
+              <div className={cn("text-[48px] leading-none font-bold tracking-tight tabular-nums", x.tone === "red" ? "text-[#d93025]" : x.tone === "amber" ? "text-[#b25e09]" : x.tone === "green" ? "text-[#1e8e3e]" : "text-[#1d1d1f] dark:text-gray-50")}>
+                {x.n}
+              </div>
+              <p className="mt-2 text-[15px] text-muted-foreground">{x.label}</p>
             </div>
           ))}
         </div>
       ) : null}
 
-      <ul className="mt-5 grid max-w-4xl gap-2 text-[15px] sm:grid-cols-2">
-        {s.points.map((p) => (
-          <li key={p} className="flex gap-2.5">
-            <span aria-hidden className="mt-[9px] size-1.5 flex-none rounded-full bg-blue-600" />
-            <span>{p}</span>
+      <ol className="divide-y divide-black/5 overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:divide-white/10 dark:bg-zinc-900">
+        {s.points.map((p, i) => (
+          <li key={p} className="flex min-h-14 items-center gap-3.5 px-5 py-3 text-[15px]">
+            <span className="grid size-7 flex-none place-items-center rounded-full bg-[#2f6fd0]/10 text-[13px] font-semibold text-[#2f6fd0]">{i + 1}</span>
+            <span>{p.replace(/^\d+\.\s*/, "")}</span>
           </li>
         ))}
-      </ul>
+      </ol>
 
       <button
         type="button"
         onClick={() => setViewMode("deep")}
-        className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-blue-700 hover:underline dark:text-blue-300"
+        className="inline-flex items-center gap-1.5 self-start px-1 text-[15px] font-medium text-[#2f6fd0] hover:underline"
       >
-        <Layers className="size-3.5" /> {s.deep} Switch to Deep dive
+        {s.deep} Show the full page
+        <ArrowRight className="size-4" />
       </button>
     </section>
   )
