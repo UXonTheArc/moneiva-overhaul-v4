@@ -13,10 +13,17 @@ export type AutomationRow = {
   last: string
   href?: string
   archivedOn?: string
+  /** Workflows made of several parts (each with its own start). */
+  parts?: number
+  /** This workflow is also used as a part of another one. */
+  partOf?: { name: string; n: number; href: string }
 }
 
 export const AUTOMATIONS: AutomationRow[] = [
-  { id: "osd", name: "Damage report follow-up", desc: "Reads the report, calls the site, then tells claims or the customer", agents: "Email and texts, OS&D check calls", trigger: "New email with an OS&D report", status: "live", last: "Couldn't finish, 7:10 AM", href: "/workflows/damage-report" },
+  { id: "email-classification", href: "/workflows/email-classification", parts: 7, name: "Email classification", desc: "Reads each new email, decides what kind it is, and runs the part for that kind", agents: "Email and texts, OS&D check calls", trigger: "New email to service@example.test", status: "live", last: "2 min ago" },
+  { id: "grouping-bols", href: "/workflows/grouping-bols", parts: 5, name: "Grouping BOLs", desc: "One email per carrier for every load that needs a BOL, then follow-ups until each BOL comes back", agents: "Email and texts, Carrier check calls", trigger: "3 schedules: every 15 min, hourly, every 2 hours", status: "off", draft: true, last: "Test runs only" },
+  { id: "bol-old", name: "BOL request emails (old)", desc: "Sends one BOL request email per load. Grouping BOLs replaces it.", agents: "Email and texts", trigger: "New load in Acme", status: "live", last: "11 min ago" },
+  { id: "osd", name: "Damage report follow-up", desc: "Reads the report, calls the site, then tells claims or the customer", agents: "Email and texts, OS&D check calls", trigger: "New email with an OS&D report", status: "live", last: "Couldn't finish, 7:10 AM", href: "/workflows/damage-report", partOf: { name: "Email classification", n: 4, href: "/workflows/email-classification?part=damage" } },
   { id: "phonecheck", name: "OS&D phone check", desc: "Finds a good phone, then calls or texts the driver or dispatcher until someone answers", agents: "OS&D check calls", trigger: "New OS&D file, checked every 15 minutes", status: "live", last: "9 min ago", href: "/workflows/osd-phone-check" },
   { id: "late", href: "/workflows/late", name: "Late load updates", desc: "Gets a new ETA from the carrier and emails the customer", agents: "Carrier check calls, Email and texts", trigger: "Weekdays at 9 AM and 2 PM", status: "live", last: "2 hours ago" },
   { id: "missed", href: "/workflows/missed", name: "Missed call follow-up", desc: "Emails callers who left a voicemail after hours", agents: "Inbound phone line, Email and texts", trigger: "Voicemail left after hours", status: "live", draft: true, last: "7:05 AM today" },

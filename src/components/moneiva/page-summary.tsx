@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
 import { AUTOMATIONS, SIMPLE_FLOWS } from "@/lib/moneiva/automations-data"
 import { summaryFor, type PageSummary as Summary } from "@/lib/moneiva/page-summaries"
-import { solutionById } from "@/lib/moneiva/solutions-data"
+import { multiFlowById } from "@/lib/moneiva/workflow-parts-data"
 
 const TONE = {
   blue: "text-blue-700 dark:text-blue-300",
@@ -16,9 +16,9 @@ const TONE = {
   green: "text-green-700 dark:text-green-300",
 }
 
-function fromSolution(path: string): Summary | null {
-  if (!path.startsWith("/workflows/solutions/")) return null
-  const sol = solutionById(path.split("/")[3])
+function fromParts(path: string): Summary | null {
+  if (!path.startsWith("/workflows/")) return null
+  const sol = multiFlowById(path.split("/")[2])
   if (!sol) return null
   const roots = sol.parts.filter((p) => p.start.kind !== "called")
   return {
@@ -28,12 +28,12 @@ function fromSolution(path: string): Summary | null {
       const calls = (r.calls ?? []).map((c) => sol.parts.find((p) => p.id === c.id)!)
       const start = r.start.kind === "schedule" ? r.start.text.toLowerCase() : `when there's a ${r.start.text.toLowerCase()}`
       return calls.length > 2
-        ? `${r.name}, ${start}, then hands each one to the right workflow (${calls.length} kinds).`
+        ? `Part ${r.n}, ${r.name}, runs ${start}, then hands each one to the right part (${calls.length} kinds).`
         : calls.length
-          ? `${r.name} runs ${start}, then starts "${calls.map((c) => c.name).join(", ")}" ${r.calls![0].how}.`
-          : `${r.name} runs ${start}.`
+          ? `Part ${r.n}, ${r.name}, runs ${start}, then starts part ${calls.map((c) => c.n).join(", ")} ${r.calls![0].how}.`
+          : `Part ${r.n}, ${r.name}, runs ${start}.`
     }),
-    deep: "The full page shows the map of how they connect and each workflow's details.",
+    deep: "The full page shows the canvas of every part, where you can edit them, turn it on in order or roll it back.",
   }
 }
 
@@ -55,7 +55,7 @@ export function PageSummary() {
   const path = usePathname()
   const mode = useViewMode()
   if (mode !== "simple") return null
-  const s = fromSolution(path) ?? fromFlow(path) ?? summaryFor(path)
+  const s = fromParts(path) ?? fromFlow(path) ?? summaryFor(path)
   if (!s) return null
   // Styled like the Minimal version: no frame, big bold type, white rounded cards on the gray page, one blue.
   return (

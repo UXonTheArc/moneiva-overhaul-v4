@@ -1,6 +1,6 @@
 "use client"
 
-import { Ellipsis, Plus, Search, Workflow } from "lucide-react"
+import { Ellipsis, Layers3, Plus, Search, Sparkles, Workflow } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -24,7 +24,8 @@ import type { AgentStatus } from "@/lib/moneiva/data"
 
 import { MenuItem } from "./menus"
 import { useQuery } from "./use-query"
-import { SolutionsStrip } from "./solutions-strip"
+import { NewWorkflowDialog, type Made } from "./new-workflow"
+import { SUGGESTION } from "@/lib/moneiva/workflow-parts-data"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
 
@@ -35,11 +36,27 @@ export function AutomationsList() {
   const filter: AutomationFilter = raw && AUTOMATION_FILTERS.some((f) => f.value === raw) ? raw : "all"
   const [moved, setMoved] = useState<Record<string, AgentStatus>>({})
   const [search, setSearch] = useState("")
+  const [dialog, setDialog] = useState<null | "new" | "group">(null)
+  const [made, setMade] = useState<Made[]>([])
+  const [hideTip, setHideTip] = useState(false)
+  const joined = made.some((m) => SUGGESTION.ids.every((id) => m.ids.includes(id)))
+  // Workflows joined into a new one become its parts, so they leave the list.
+  const madeRows: AutomationRow[] = made.map((m) => ({
+    id: `made-${m.name}`,
+    name: m.name,
+    desc: `Joined from ${m.ids.map((id) => AUTOMATIONS.find((a) => a.id === id)?.name).join(" and ")}`,
+    agents: [...new Set(m.ids.flatMap((id) => (AUTOMATIONS.find((a) => a.id === id)?.agents ?? "").split(", ")))].join(", "),
+    trigger: `${m.ids.length} parts, each keeps its start`,
+    status: "live",
+    last: "Just created",
+    parts: m.ids.length,
+  }))
+  const all = [...madeRows, ...AUTOMATIONS.filter((r) => !made.some((m) => m.ids.includes(r.id)))]
 
   const statusOf = (r: AutomationRow) => moved[r.id] ?? r.status
   const inFilter = (r: AutomationRow, f: AutomationFilter) =>
     f === "archived" ? statusOf(r) === "archived" : statusOf(r) !== "archived" && (f === "all" || statusOf(r) === "live")
-  const rows = AUTOMATIONS.filter((r) => inFilter(r, filter)).filter((r) =>
+  const rows = all.filter((r) => inFilter(r, filter)).filter((r) =>
     `${r.name} ${r.desc} ${r.agents}`.toLowerCase().includes(search.trim().toLowerCase())
   )
 
@@ -59,15 +76,34 @@ export function AutomationsList() {
         title="Workflows"
         description="Workflows move work along when something happens or on a schedule. They can hand work between agents, use one agent, or run with no agent at all."
         actions={
-          <Button onClick={() => toast("Starting a new workflow is not part of this mockup. Open Damage report follow-up to see one.")}>
+          <Button onClick={() => setDialog("new")}>
             <Plus /> New workflow
           </Button>
         }
       />
 
-      <SolutionsStrip />
+      {!hideTip && !joined ? (
+        // Moneiva noticed two workflows that already hand work to each other.
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
+          <Sparkles className="size-4 flex-none" />
+          <span className="min-w-0 flex-1">
+            <b className="font-medium">2 workflows work together.</b> {SUGGESTION.why} Join them into one workflow, so you see them and turn them on as one?
+          </span>
+          <Button size="sm" onClick={() => setDialog("group")}>
+            Join them
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setHideTip(true)}>
+            Not now
+          </Button>
+        </div>
+      ) : null}
 
-      <h2 className="-mb-2 text-lg font-medium">All workflows</h2>
+      <NewWorkflowDialog
+        open={dialog !== null}
+        onOpenChange={(o) => !o && setDialog(null)}
+        startWith={dialog === "group" ? "group" : undefined}
+        onMade={(m) => setMade((x) => [...x, m])}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="relative max-w-[360px] flex-[1_1_260px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -84,7 +120,7 @@ export function AutomationsList() {
             {AUTOMATION_FILTERS.map((f) => (
               <TabsTrigger key={f.value} value={f.value}>
                 {f.label}
-                <span className={COUNT_CLASS}>{AUTOMATIONS.filter((r) => inFilter(r, f.value)).length}</span>
+                <span className={COUNT_CLASS}>{all.filter((r) => inFilter(r, f.value)).length}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -110,6 +146,7 @@ export function AutomationsList() {
                     <span className="text-[15px] font-semibold">{r.name}</span>
                   )}
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
+                  <RowChips r={r} />
                 </span>
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
               </div>
@@ -160,11 +197,7 @@ export function AutomationsList() {
                         <span className="font-medium">{r.name}</span>
                       )}
                       <span className="text-xs text-muted-foreground">{r.desc}</span>
-                      {r.id === "osd" ? (
-                        <Link href="/workflows/solutions/email-classification?part=damage" className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-indigo-50 px-1.5 text-[11px] font-medium text-blue-800 hover:underline dark:bg-indigo-950 dark:text-blue-200">
-                          Part of Email classification · called by 1
-                        </Link>
-                      ) : null}
+                      <RowChips r={r} />
                     </div>
                   </TableCell>
                   <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">{r.trigger}</TableCell>
@@ -201,6 +234,25 @@ export function AutomationsList() {
   )
 }
 
+function RowChips({ r }: { r: AutomationRow }) {
+  if (!r.parts && !r.partOf) return null
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1">
+      {r.parts ? (
+        <span className="inline-flex w-fit items-center gap-1 rounded-md bg-indigo-50 px-1.5 text-[11px] font-medium text-blue-800 dark:bg-indigo-950 dark:text-blue-200">
+          <Layers3 className="size-3" /> {r.parts} parts
+        </span>
+      ) : null}
+      {r.last === "Just created" ? <ToneBadge tone="blue">Just created</ToneBadge> : null}
+      {r.partOf ? (
+        <Link href={r.partOf.href} className="inline-flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 text-[11px] font-medium text-muted-foreground hover:underline">
+          Also part {r.partOf.n} of {r.partOf.name}
+        </Link>
+      ) : null}
+    </span>
+  )
+}
+
 function RowMenu({
   r,
   status: s,
@@ -230,7 +282,7 @@ function RowMenu({
         ) : (
           <>
             <MenuItem label="View canvas" sub="See every step, without editing" onSelect={() => open(r)} />
-            <MenuItem label="Edit canvas" onSelect={() => open(r, r.id === "osd" ? "?tab=canvas&edit=1" : "")} />
+            <MenuItem label="Edit canvas" onSelect={() => open(r, r.id === "osd" ? "?tab=canvas&edit=1" : r.parts ? "?edit=1" : "")} />
             <MenuItem label="Duplicate" />
             <MenuItem label="Rename" />
             {s === "live" ? (

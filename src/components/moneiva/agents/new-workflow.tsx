@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, Bot, Check, Layers3, Link2, Loader, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, Bot, Check, FilePlus2, Link2, Loader, Sparkles } from "lucide-react"
 import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
@@ -12,17 +12,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { AUTOMATIONS } from "@/lib/moneiva/automations-data"
-import { RECIPES, SUGGESTION, type Recipe } from "@/lib/moneiva/solutions-data"
+import { SUGGESTION, TEMPLATES, type Template } from "@/lib/moneiva/workflow-parts-data"
 
 export type Made = { name: string; ids: string[] }
-type Step = "pick" | "recipe" | "group" | "building"
+type Step = "pick" | "scratch" | "recipe" | "group" | "building"
 
 /**
- * New solution, two ways in:
- * a recipe (a ready-made solution: every workflow built and wired for you), or
- * group workflows you already have (Moneiva shows how they connect).
+ * New workflow, three ways in: start from scratch, start from a template (every part built and wired for you),
+ * or combine workflows you already have into one workflow with parts.
  */
-export function NewSolutionDialog({
+export function NewWorkflowDialog({
   open,
   onOpenChange,
   startWith,
@@ -43,7 +42,7 @@ export function NewSolutionDialog({
 function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () => void; onMade: (m: Made) => void }) {
   const router = useRouter()
   const [step, setStep] = useState<Step>(startWith ?? "pick")
-  const [recipe, setRecipe] = useState<Recipe>(RECIPES[0])
+  const [recipe, setRecipe] = useState<Template>(TEMPLATES[0])
   const [picked, setPicked] = useState<string[]>(startWith === "group" ? SUGGESTION.ids : [])
   const [name, setName] = useState(startWith === "group" ? SUGGESTION.name : "")
   const [built, setBuilt] = useState(0)
@@ -52,17 +51,17 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
 
   const build = () => {
     setStep("building")
-    recipe.workflows.forEach((_, i) =>
+    recipe.parts.forEach((_, i) =>
       timers.current.push(
         setTimeout(() => {
           setBuilt(i + 1)
-          if (i === recipe.workflows.length - 1)
+          if (i === recipe.parts.length - 1)
             timers.current.push(
               setTimeout(() => {
                 onDone()
-                if (recipe.builds) router.push(`/workflows/solutions/${recipe.builds}`)
+                if (recipe.builds) router.push(`/workflows/${recipe.builds}`)
                 toast.success(`${name || recipe.name} is ready`, {
-                  description: `${recipe.workflows.length} workflows built and wired together. It starts Off; turn it on when you're ready.`,
+                  description: `${recipe.parts.length} parts built and wired together. It starts Off; turn it on when you're ready.`,
                 })
               }, 700)
             )
@@ -71,19 +70,20 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
     )
   }
 
-  const flows = AUTOMATIONS.filter((a) => a.status !== "archived")
+  const flows = AUTOMATIONS.filter((a) => a.status !== "archived" && !a.parts)
   const suggestionOn = SUGGESTION.ids.every((id) => picked.includes(id))
 
   if (step === "pick")
     return (
       <>
         <DialogHeader>
-          <DialogTitle>New solution</DialogTitle>
-          <DialogDescription>A solution is a group of workflows that do one job together. You see it, turn it on and roll it back as one.</DialogDescription>
+          <DialogTitle>New workflow</DialogTitle>
+          <DialogDescription>Start small. If the job grows, add parts on the same canvas: one on its own schedule, or one that runs once for each item another part finds.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Choice icon={<Sparkles />} title="Start from a recipe" sub="Pick a ready-made solution. Every workflow is built and wired for you." onClick={() => setStep("recipe")} />
-          <Choice icon={<Link2 />} title="Group workflows you have" sub="Pick workflows that already work together. Moneiva shows how they connect." onClick={() => setStep("group")} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => setStep("scratch")} />
+          <Choice icon={<Sparkles />} title="Start from a template" sub="Every part is built and wired for you, in the right order." onClick={() => setStep("recipe")} />
+          <Choice icon={<Link2 />} title="Combine workflows you have" sub="Workflows that already work together become parts of one workflow." onClick={() => setStep("group")} />
         </div>
       </>
     )
@@ -92,11 +92,11 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Start from a recipe</DialogTitle>
-          <DialogDescription>Each recipe builds its workflows already connected, in the right order. It starts Off.</DialogDescription>
+          <DialogTitle>Start from a template</DialogTitle>
+          <DialogDescription>Each template builds one workflow with its parts already connected, in the right order. It starts Off.</DialogDescription>
         </DialogHeader>
-        <div role="radiogroup" aria-label="Recipes" className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-          {RECIPES.map((r) => {
+        <div role="radiogroup" aria-label="Templates" className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
+          {TEMPLATES.map((r) => {
             const on = recipe.id === r.id
             return (
               <button
@@ -116,7 +116,7 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
                 </span>
                 <span className="text-[13px] text-muted-foreground">{r.does}</span>
                 <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                  {r.workflows.map((w, i) => (
+                  {r.parts.map((w, i) => (
                     <span key={w} className="inline-flex items-center gap-1">
                       {i ? <ArrowRight className="size-3" /> : null}
                       <span className="rounded border bg-background px-1.5 py-0.5">{w}</span>
@@ -138,8 +138,8 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
           <Button variant="ghost" onClick={() => setStep("pick")}>
             <ArrowLeft /> Back
           </Button>
-          <Button onClick={() => (recipe.builds ? build() : toast("This recipe isn't part of the mockup yet. Try Group BOLs by carrier."))}>
-            Build {recipe.workflows.length} workflows
+          <Button onClick={() => (recipe.builds ? build() : toast("This template isn't part of the mockup yet. Try Group BOLs by carrier."))}>
+            Build {recipe.parts.length} parts
           </Button>
         </DialogFooter>
       </>
@@ -150,10 +150,10 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
       <>
         <DialogHeader>
           <DialogTitle>Building {name || recipe.name}</DialogTitle>
-          <DialogDescription>Each workflow is made, then connected to the one before it.</DialogDescription>
+          <DialogDescription>Each part is made, then connected to the one before it.</DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-2">
-          {recipe.workflows.map((w, i) => {
+          {recipe.parts.map((w, i) => {
             const done = i < built
             const doing = i === built
             return (
@@ -170,12 +170,40 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
       </>
     )
 
-  // Group workflows you already have
+  if (step === "scratch")
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Start from scratch</DialogTitle>
+          <DialogDescription>You get a canvas with one part. Add its steps, then add more parts if the job needs them.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="wf-name">Name</Label>
+          <Input id="wf-name" autoFocus placeholder="Chase missing PODs" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setStep("pick")}>
+            <ArrowLeft /> Back
+          </Button>
+          <Button
+            disabled={!name.trim()}
+            onClick={() => {
+              onDone()
+              toast(`${name.trim()} would open on a blank canvas`, { description: "A blank canvas isn't part of this mockup. Open Grouping BOLs and press Edit canvas to see editing." })
+            }}
+          >
+            Create workflow
+          </Button>
+        </DialogFooter>
+      </>
+    )
+
+  // Combine workflows you already have into one
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Group workflows you have</DialogTitle>
-        <DialogDescription>Pick the workflows that do one job together. Nothing about how they run changes.</DialogDescription>
+        <DialogTitle>Combine workflows you have</DialogTitle>
+        <DialogDescription>Each workflow you pick becomes a part of one workflow. They keep their steps and their starts.</DialogDescription>
       </DialogHeader>
       <ul className="flex max-h-[40vh] flex-col divide-y overflow-y-auto rounded-lg border">
         {flows.map((f) => (
@@ -194,7 +222,7 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
       {picked.length > 1 ? (
         <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-[13px] text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
           <Link2 className="mt-0.5 size-4 flex-none" />
-          {suggestionOn ? `How they connect: ${SUGGESTION.why}` : "Moneiva didn't find a connection between these. You can still group them to turn them on and off together."}
+          {suggestionOn ? `How they connect: ${SUGGESTION.why}` : "Moneiva didn't find a connection between these. You can still combine them to turn them on and off together."}
         </div>
       ) : null}
       <div className="flex flex-col gap-1.5">
@@ -210,13 +238,13 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
         <Button
           disabled={picked.length < 2}
           onClick={() => {
-            const n = name.trim() || "New solution"
+            const n = name.trim() || "New workflow"
             onMade({ name: n, ids: picked })
             onDone()
-            toast.success(`${n} created`, { description: `${picked.length} workflows grouped. They keep running as before.` })
+            toast.success(`${n} created`, { description: `${picked.length} workflows are now parts of one workflow. They keep running as before.` })
           }}
         >
-          <Layers3 /> Group {picked.length || ""} workflows
+          <Link2 /> Combine {picked.length || ""} workflows
         </Button>
       </DialogFooter>
     </>

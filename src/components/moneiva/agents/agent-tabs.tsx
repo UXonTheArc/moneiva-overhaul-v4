@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Lock, Play, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link"
-import { activityForAgent } from "@/lib/moneiva/solutions-data";
+import { activityForAgent } from "@/lib/moneiva/workflow-parts-data";
 import { useState } from "react";
 import { toast } from "sonner";
 

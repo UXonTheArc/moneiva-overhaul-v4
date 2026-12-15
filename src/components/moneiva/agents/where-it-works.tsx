@@ -9,22 +9,22 @@ import { StageBadge } from "@/components/moneiva/status"
 import type { Agent } from "@/lib/moneiva/agents-data"
 import { requestTypesFor } from "@/lib/moneiva/agents-extra-data"
 import { AUTOMATIONS } from "@/lib/moneiva/automations-data"
-import { activityForAgent, agentsIn, whereAgentWorks } from "@/lib/moneiva/solutions-data"
+import { activityForAgent, agentsIn, whereAgentWorks } from "@/lib/moneiva/workflow-parts-data"
 
 /**
- * Where an agent works: the solutions and workflows it's part of, the other agents it works with there,
+ * Where an agent works: the workflows (and the parts of them) it's used in, the other agents it works with there,
  * and the situations it handles. Every line links to Activity filtered to this agent, so its work can be followed.
  */
 export function WhereItWorks({ agent }: { agent: Agent }) {
   const sols = whereAgentWorks(agent.name)
-  const flows = AUTOMATIONS.filter((a) => a.status !== "archived" && a.agents.includes(agent.name))
+  const flows = AUTOMATIONS.filter((a) => a.status !== "archived" && !a.parts && a.agents.includes(agent.name))
   const types = requestTypesFor(agent).filter((t) => t.stage !== "Learn").slice(0, 6)
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] text-muted-foreground">
-          {agent.name} works in {sols.length} {sols.length === 1 ? "solution" : "solutions"} and {flows.length} {flows.length === 1 ? "workflow" : "workflows"}.
+          {agent.name} works in {sols.length + flows.length} {sols.length + flows.length === 1 ? "workflow" : "workflows"}.
         </span>
         <Button size="sm" asChild>
           <Link href={activityForAgent(agent.name)}>
@@ -36,29 +36,29 @@ export function WhereItWorks({ agent }: { agent: Agent }) {
       {sols.length ? (
         <section className="flex flex-col gap-2.5">
           <h3 className="flex items-center gap-2 font-medium">
-            <Layers3 className="size-4 text-muted-foreground" /> Solutions, working with other agents
+            <Layers3 className="size-4 text-muted-foreground" /> Working with other agents
           </h3>
-          {sols.map(({ solution: s, parts }) => {
+          {sols.map(({ flow: s, parts }) => {
             const others = agentsIn(s).filter((a) => a !== agent.name)
             return (
               <Card key={s.id} className="gap-3 px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-col gap-0.5">
-                    <Link href={`/workflows/solutions/${s.id}`} className="font-semibold hover:underline">
+                    <Link href={`/workflows/${s.id}`} className="font-semibold hover:underline">
                       {s.name}
                     </Link>
                     <span className="text-[13px] text-muted-foreground">{s.desc}</span>
                   </div>
-                  <Link href={`/workflows/solutions/${s.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400">
-                    See how it fits <ArrowRight className="size-3.5" />
+                  <Link href={`/workflows/${s.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400">
+                    Open workflow <ArrowRight className="size-3.5" />
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Its part</span>
+                    <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{parts.length > 1 ? "Its parts" : "Its part"}</span>
                     {parts.map((p) => (
-                      <Link key={p.id} href={`/workflows/solutions/${s.id}?part=${p.id}`} className="hover:underline">
-                        <b className="font-semibold tabular-nums">{p.n}.</b> {p.name} <span className="text-muted-foreground">· {p.does}</span>
+                      <Link key={p.id} href={`/workflows/${s.id}?part=${p.id}`} className="hover:underline">
+                        <b className="font-semibold tabular-nums">Part {p.n}.</b> {p.name} <span className="text-muted-foreground">· {p.does}</span>
                       </Link>
                     ))}
                   </div>
@@ -88,7 +88,7 @@ export function WhereItWorks({ agent }: { agent: Agent }) {
       {flows.length ? (
         <section className="flex flex-col gap-2.5">
           <h3 className="flex items-center gap-2 font-medium">
-            <Workflow className="size-4 text-muted-foreground" /> Workflows that use it
+            <Workflow className="size-4 text-muted-foreground" /> Other workflows that use it
           </h3>
           <Card className="gap-0 py-0">
             <ul className="divide-y">

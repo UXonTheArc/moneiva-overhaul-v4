@@ -94,12 +94,12 @@ const S: Record<string, PageSummary> = {
   "/workflows": {
     purpose: "Workflows decide when work happens and in what order, like 'when a damage report arrives, call the site, then tell claims'.",
     stats: [
-      { n: "5", label: "live workflows", tone: "green" },
+      { n: "7", label: "live workflows", tone: "green" },
       { n: "1", label: "couldn't finish today", tone: "red" },
     ],
     points: [
       "Each one starts on something: a new email, a file, or a time of day.",
-      "Solutions group workflows that do one job together, so you turn them on and off as one.",
+      "A bigger job is one workflow with parts, like Grouping BOLs: each part has its own schedule, and you turn them all on in order with one click.",
       "Open one to see its canvas.",
     ],
     deep: "The full page shows triggers, agents used and the last run for each.",
