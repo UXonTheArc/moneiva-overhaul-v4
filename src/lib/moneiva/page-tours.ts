@@ -107,6 +107,8 @@ const MULTI: TourStep[] = [
   { title: "Change it", body: "Edit canvas: click any part to change its start, steps and what it connects to, or add a part.", before: [{ close: true }], target: { text: "Edit canvas", tag: "button" } },
   { title: "Turn it on in order", body: "Turn on does each step below in the right order, starting with turning off the old workflow. Roll back undoes it.", before: [pageTab("Canvas")], target: { text: "What Turn on does", up: CARD } },
   { title: "Follow its runs", body: "Runs shows each run from start to finish, across every part, and the agents working together.", ...tabAndPanel("Runs") },
+  { title: "Runs that need you come first", body: "A run that couldn't finish, or is waiting for a person, shows here on top. Every run also has See why or Details next to its result.", target: { text: "See what happened", up: "button" } },
+  { title: "What happened and what to do", body: "Open any run: why it stopped, the fix right there, then what each part did.", before: [{ click: { text: "See what happened", up: "button" } }], target: SHEET },
 ]
 
 const SIMPLE: TourStep[] = [

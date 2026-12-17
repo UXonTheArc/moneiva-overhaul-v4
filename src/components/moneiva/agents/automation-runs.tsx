@@ -46,7 +46,7 @@ export function AutomationRuns({ result, open, onToggle }: { result: string; ope
             return (
               <Fragment key={r.id}>
                 <TableRow
-                  className={cn("cursor-pointer", isOpen && "bg-muted/50")}
+                  className={cn("cursor-pointer", isOpen && "bg-muted/50", r.tone === "red" && "shadow-[inset_4px_0_0_#ef4444]", r.tone === "amber" && "shadow-[inset_4px_0_0_#fbbf24]")}
                   onClick={() => onToggle(r.id)}
                   aria-expanded={isOpen}
                 >
@@ -66,7 +66,15 @@ export function AutomationRuns({ result, open, onToggle }: { result: string; ope
                   <TableCell className="text-muted-foreground">{r.started}</TableCell>
                   <TableCell className={cn(isOpen && "font-medium")}>{r.report}</TableCell>
                   <TableCell>
-                    <ToneBadge tone={r.tone}>{r.result}</ToneBadge>
+                    <span className="flex flex-col items-start gap-1">
+                      <ToneBadge tone={r.tone}>{r.result}</ToneBadge>
+                      {/* Problem runs say where to look, right next to the badge. */}
+                      {!isOpen && (r.tone === "red" || r.tone === "amber") ? (
+                        <span className={cn("inline-flex items-center gap-0.5 text-[13px] font-medium", r.tone === "red" ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400")}>
+                          See why <ChevronRight className="size-3.5" />
+                        </span>
+                      ) : null}
+                    </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{r.took}</TableCell>
                 </TableRow>

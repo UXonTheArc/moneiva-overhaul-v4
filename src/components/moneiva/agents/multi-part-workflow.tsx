@@ -22,6 +22,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Deep } from "@/components/moneiva/view-mode";
+import { RunSheet, RunsList } from "@/components/moneiva/agents/run-details";
 import { PageHeader } from "@/components/moneiva/page-header";
 import { ToneBadge } from "@/components/moneiva/status";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   activityForAgent,
+  type FlowRun,
   type MultiFlow,
   type Part,
   type Start,
@@ -99,6 +101,7 @@ export function MultiPartWorkflow({
   const [fresh, setFresh] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [tab, setTab] = useState(startTab === "runs" ? "runs" : "canvas");
+  const [runId, setRunId] = useState<string | null>(null);
 
   const [live, setLive] = useState(s.status === "live");
   const [oldLive, setOldLive] = useState(s.replaces?.status === "live");
@@ -619,45 +622,15 @@ export function MultiPartWorkflow({
 
         <TabsContent value="runs">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <Card className="gap-0 py-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-3.5">
-                <span className="font-semibold">
-                  Recent runs, start to finish
-                </span>
-                <span className="text-[13px] text-muted-foreground">
-                  Each run shows every part it went through
-                </span>
-              </div>
-              <ul className="divide-y">
-                {s.runs.map((r) => (
-                  <li key={r.when} className="flex items-start gap-3 px-5 py-3">
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[13px] text-muted-foreground">
-                        {r.when}
-                      </span>
-                      <span className="text-sm">{r.story}</span>
-                    </span>
-                    <ToneBadge
-                      tone={
-                        r.result === "Done"
-                          ? "green"
-                          : r.result === "Waiting"
-                            ? "amber"
-                            : "red"
-                      }
-                    >
-                      {r.result}
-                    </ToneBadge>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <RunsList runs={s.runs} onOpen={setRunId} />
             <Deep>
-              <AgentsCard parts={parts} />
+              <AgentsCard parts={parts} runs={s.runs} onOpenRun={setRunId} />
             </Deep>
           </div>
         </TabsContent>
       </Tabs>
+
+      <RunSheet run={s.runs.find((r) => r.id === runId) ?? null} flowName={s.name} onClose={() => setRunId(null)} />
 
       <Sheet open={!!openPart} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
@@ -692,8 +665,10 @@ export function MultiPartWorkflow({
   );
 }
 
-function AgentsCard({ parts }: { parts: Part[] }) {
+function AgentsCard({ parts, runs, onOpenRun }: { parts: Part[]; runs: FlowRun[]; onOpenRun: (id: string) => void }) {
   const agents = [...new Set(parts.flatMap((p) => p.agents))];
+  // An agent that stopped a run says so here too, with a way into that run.
+  const stuck = (a: string) => runs.find((r) => r.result === "Couldn't finish" && r.why?.agent === a);
   return (
     <Card className="gap-3 px-5 py-4">
       <span className="font-semibold">Agents working together</span>
@@ -707,9 +682,14 @@ function AgentsCard({ parts }: { parts: Part[] }) {
               key={a}
               className="flex items-center gap-2.5 rounded-lg border px-3 py-2"
             >
-              <Bot className="size-4 text-muted-foreground" />
+              <Bot className={cn("size-4 text-muted-foreground", stuck(a) && "text-red-600")} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-medium">{a}</span>
+                {stuck(a) ? (
+                  <button type="button" onClick={() => onOpenRun(stuck(a)!.id)} className="text-left text-xs font-medium text-red-700 hover:underline dark:text-red-400">
+                    Stopped the {stuck(a)!.when.replace("Today, ", "")} run. See why
+                  </button>
+                ) : null}
                 <span className="text-xs text-muted-foreground">
                   In part{" "}
                   {parts

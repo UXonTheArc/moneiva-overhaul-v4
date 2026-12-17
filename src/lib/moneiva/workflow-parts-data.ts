@@ -36,8 +36,24 @@ export type MultiFlow = {
   /** The parts that start on their own, in the order they must be turned on. */
   turnOnOrder: string[]
   today: { n: string; label: string }[]
-  runs: { when: string; story: string; result: "Done" | "Waiting" | "Couldn't finish" }[]
+  runs: FlowRun[]
 }
+
+/** One step of a run: which part did what, and how it ended. */
+export type RunTrail = { part: number; title: string; detail: string; time: string; state: "done" | "fail" | "wait" | "skip" }
+/** A run of a multi-part workflow, with what happened in each part and what to do next. */
+export type FlowRun = {
+  id: string
+  when: string
+  story: string
+  result: "Done" | "Waiting" | "Couldn't finish"
+  /** Why it stopped or is waiting, and what fixes it. */
+  why?: { title: string; text: string; agent?: string }
+  trail: RunTrail[]
+  /** First action is the main one. */
+  actions: { label: string; href: string }[]
+}
+const T = (part: number, title: string, detail: string, time: string, state: RunTrail["state"] = "done"): RunTrail => ({ part, title, detail, time, state })
 
 export const MULTI_FLOWS: MultiFlow[] = [
   {
@@ -109,9 +125,16 @@ export const MULTI_FLOWS: MultiFlow[] = [
       { n: "3", label: "schedules to turn on, in order" },
     ],
     runs: [
-      { when: "Test run, Dec 14, 10:05 AM", story: "Part 2 grouped 31 loads for 6 carriers, then started part 3 six times. 6 emails sent to test inbox.", result: "Done" },
-      { when: "Test run, Dec 14, 12:00 PM", story: "Part 4 found 6 threads waiting for a BOL, then started part 5 six times. 4 BOLs saved, 2 follow-ups sent.", result: "Done" },
-      { when: "Test run, Dec 14, 2:00 PM", story: "Part 4 found 2 threads. Part 5 couldn't read one attachment and sent it to Inbox.", result: "Waiting" },
+      { id: "g1", when: "Test run, Dec 14, 10:05 AM", story: "Part 2 grouped 31 loads for 6 carriers, then started part 3 six times. 6 emails sent to test inbox.", result: "Done",
+        trail: [T(1, "Save loads", "Saved 31 new loads from Acme. Skipped 4 that already had a BOL.", "10:00 AM"), T(2, "Group new loads by carrier", "31 loads, 6 carriers.", "10:05 AM"), T(3, "First email to one carrier", "Ran 6 times. 6 emails sent to the test inbox.", "10:05 AM")],
+        actions: [{ label: "View in Activity", href: "/activity?type=Grouping%20BOLs" }] },
+      { id: "g2", when: "Test run, Dec 14, 12:00 PM", story: "Part 4 found 6 threads waiting for a BOL, then started part 5 six times. 4 BOLs saved, 2 follow-ups sent.", result: "Done",
+        trail: [T(4, "Group threads waiting for a BOL", "Found 6 open threads.", "12:00 PM"), T(5, "Check one thread", "Ran 6 times. 4 BOLs saved to Acme, 2 follow-up emails sent.", "12:02 PM")],
+        actions: [{ label: "View in Activity", href: "/activity?type=Grouping%20BOLs" }] },
+      { id: "g3", when: "Test run, Dec 14, 2:00 PM", story: "Part 4 found 2 threads. Part 5 couldn't read one attachment and sent it to Inbox.", result: "Waiting",
+        why: { title: "Waiting for a person", text: "Swift Lines replied with a scanned BOL that was too blurry to read. It's in Inbox so someone can enter the BOL number. The other thread finished." },
+        trail: [T(4, "Group threads waiting for a BOL", "Found 2 open threads.", "2:00 PM"), T(5, "Check one thread: Northwind Freight", "BOL saved to Acme.", "2:01 PM"), T(5, "Check one thread: Swift Lines", "Attachment too blurry to read. Sent to Inbox.", "waiting", "wait")],
+        actions: [{ label: "Open in Inbox", href: "/inbox" }, { label: "View in Activity", href: "/activity?type=Grouping%20BOLs" }] },
     ],
   },
   {
@@ -152,9 +175,16 @@ export const MULTI_FLOWS: MultiFlow[] = [
       { n: "1", label: "couldn't finish (Damage report)" },
     ],
     runs: [
-      { when: "Today, 10:42 AM", story: "Part 1 read a rate request from Bluefin Supply and started part 2. Quote sent.", result: "Done" },
-      { when: "Today, 10:20 AM", story: "Part 1 read a pickup request from Litware and started part 5. Pickup 88290 booked.", result: "Done" },
-      { when: "Today, 7:10 AM", story: "Part 1 read a damage report and started part 4. OS&D check calls couldn't place the call.", result: "Couldn't finish" },
+      { id: "e1", when: "Today, 10:42 AM", story: "Part 1 read a rate request from Bluefin Supply and started part 2. Quote sent.", result: "Done",
+        trail: [T(1, "Classify new email", "Rate request from Bluefin Supply.", "10:42 AM"), T(2, "Send rate quote", "Chicago to Dallas, 2 pallets. Quote sent.", "10:42 AM")],
+        actions: [{ label: "View in Activity", href: "/activity?type=Rate%20request" }] },
+      { id: "e2", when: "Today, 10:20 AM", story: "Part 1 read a pickup request from Litware and started part 5. Pickup 88290 booked.", result: "Done",
+        trail: [T(1, "Classify new email", "Pickup request from Litware.", "10:20 AM"), T(5, "Book a pickup", "Pickup 88290 booked in Acme for Dec 18. Number sent.", "10:21 AM")],
+        actions: [{ label: "View in Activity", href: "/activity?type=New%20pickup%20request" }] },
+      { id: "e3", when: "Today, 7:10 AM", story: "Part 1 read a damage report and started part 4. OS&D check calls couldn't place the call.", result: "Couldn't finish",
+        why: { title: "Why it couldn't finish", text: "OS&D check calls couldn't place the call. Its number (555) 010-0199 can no longer place calls. Pick another number on the agent, then run it again. Nobody has been told about the damage yet.", agent: "OS&D check calls" },
+        trail: [T(1, "Classify new email", "Damage report from morgan@example.test, PRO 0300100456.", "7:10 AM"), T(4, "Damage report follow-up", "OS&D check calls couldn't place the call to Fabrikam Foods.", "failed", "fail"), T(4, "Tell claims or the customer", "Skipped because the call didn't happen.", "", "skip")],
+        actions: [{ label: "Fix the agent", href: "/agents/osd" }, { label: "Run it again", href: "#rerun" }, { label: "View in Activity", href: "/activity?agent=OS%26D%20check%20calls" }] },
     ],
   },
 ]
