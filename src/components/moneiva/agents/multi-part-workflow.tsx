@@ -108,12 +108,25 @@ export function MultiPartWorkflow({ s, focus, startEditing, startTab }: { s: Mul
       all.map((p) => {
         if (p.id === next.id) return next
         // keep the callers' "starts these" lists in step with who starts this part
-        const calls = (p.calls ?? []).filter((c) => c.id !== next.id)
+        let calls = (p.calls ?? []).filter((c) => c.id !== next.id)
         if (p.id === startedBy) calls.push({ id: next.id, how: how || "each time" })
-        return p.calls || p.id === startedBy ? { ...p, calls } : p
+        let start = p.start
+        const nowStarted = next.calls?.find((c) => c.id === p.id)
+        if (nowStarted) {
+          // this part now starts p, so p loses any other caller and its own schedule
+          start = { kind: "called", by: next.id, text: `Called by ${next.n}` }
+        } else if (p.start.kind === "called" && p.start.by === next.id) {
+          start = { kind: "event", text: "Needs a start" }
+        }
+        if (nowStarted) calls = calls.filter((c) => c.id !== p.id)
+        return { ...p, start, ...(p.calls || p.id === startedBy ? { calls } : {}) }
       })
     )
-    setOrder((o) => (next.start.kind === "called" ? o.filter((id) => id !== next.id) : o.includes(next.id) ? o : [...o, next.id]))
+    const callees = (next.calls ?? []).map((c) => c.id)
+    setOrder((o) => {
+      const kept = o.filter((id) => !callees.includes(id))
+      return next.start.kind === "called" ? kept.filter((id) => id !== next.id) : kept.includes(next.id) ? kept : [...kept, next.id]
+    })
     setDirty(true)
     setOpen(null)
     toast.success(`Part ${next.n} saved`, { description: "Saved as a draft. Publish to use it." })
@@ -238,13 +251,64 @@ export function MultiPartWorkflow({ s, focus, startEditing, startTab }: { s: Mul
           >
             <div className="flex w-max min-w-full flex-col">
               {roots.map((root, ri) => {
-                const callees = (root.calls ?? []).map((c) => ({ ...c, part: byId(c.id) })).filter((c) => c.part)
+                // Every part this lane reaches, following "starts" arrows (chains can be several parts long).
+                const reach: Part[] = []
+                const walk = (x: Part) => {
+                  if (reach.includes(x)) return
+                  reach.push(x)
+                  ;(x.calls ?? []).forEach((c) => byId(c.id) && walk(byId(c.id)))
+                }
+                walk(root)
                 const nextRoot = roots[ri + 1]
-                const feeder = [root, ...callees.map((c) => c.part)].find((p) => p.feeds?.id === nextRoot?.id)
-                const fan = callees.length > 1
+                const feeder = reach.find((p) => p.feeds?.id === nextRoot?.id)
                 const node = (p: Part, compact?: boolean) => (
                   <Node p={p} compact={compact} live={live} editing={editing} fresh={fresh === p.id} active={open === p.id} onOpen={() => setOpen(p.id)} />
                 )
+                const seen = new Set<string>()
+                // A part, then whatever it starts: one arrow for a single part, a fan for several.
+                const chain = (x: Part, compact?: boolean): React.ReactNode => {
+                  seen.add(x.id)
+                  const callees = (x.calls ?? []).map((c) => ({ ...c, part: byId(c.id) })).filter((c) => c.part && !seen.has(c.id))
+                  const fan = callees.length > 1
+                  return (
+                    <div className="flex items-center">
+                      {node(x, compact)}
+                      {callees.length ? (
+                        fan ? (
+                          <div className="flex items-stretch">
+                            <span aria-hidden className="w-8 self-center border-t-2 border-zinc-400 dark:border-zinc-500" />
+                            <div className="relative flex flex-col gap-2 border-l-2 border-zinc-400 py-1 dark:border-zinc-500">
+                              {callees.map((c) => (
+                                <div key={c.id} className="flex items-center">
+                                  <span className="flex w-36 items-center">
+                                    <span className="h-0.5 w-3 bg-zinc-400 dark:bg-zinc-500" />
+                                    <span className="rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">{c.how}</span>
+                                    <span className="h-0.5 flex-1 bg-zinc-400 dark:bg-zinc-500" />
+                                    <ArrowRight className="-ml-1 size-3.5 text-zinc-500" />
+                                  </span>
+                                  {chain(c.part, true)}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          callees.map((c) => (
+                            <div key={c.id} className="flex items-center">
+                              <span className="flex w-40 flex-col items-center px-2">
+                                <span className="max-w-full truncate text-[11px] font-medium whitespace-nowrap text-muted-foreground">starts it {c.how}</span>
+                                <span className="flex w-full items-center">
+                                  <span className="h-0.5 flex-1 bg-zinc-400 dark:bg-zinc-500" />
+                                  <ArrowRight className="-ml-1 size-4 text-zinc-500" />
+                                </span>
+                              </span>
+                              {chain(c.part, compact)}
+                            </div>
+                          ))
+                        )
+                      ) : null}
+                    </div>
+                  )
+                }
                 return (
                   <div key={root.id} className="flex flex-col">
                     <div className="flex flex-col gap-2 rounded-xl border border-dashed border-zinc-300 bg-background/60 p-3 dark:border-zinc-700">
@@ -252,46 +316,11 @@ export function MultiPartWorkflow({ s, focus, startEditing, startTab }: { s: Mul
                         Lane {ri + 1}
                         <span className="font-normal normal-case">· {root.start.kind === "schedule" ? `runs ${root.start.text.toLowerCase()}` : `runs on ${root.start.text.toLowerCase()}`}</span>
                       </span>
-                      <div className="flex items-center">
-                        {node(root)}
-                        {callees.length ? (
-                          fan ? (
-                            <div className="flex items-stretch">
-                              <span aria-hidden className="w-8 self-center border-t-2 border-zinc-400 dark:border-zinc-500" />
-                              <div className="relative flex flex-col gap-2 border-l-2 border-zinc-400 py-1 dark:border-zinc-500">
-                                {callees.map((c) => (
-                                  <div key={c.id} className="flex items-center">
-                                    <span className="flex w-36 items-center">
-                                      <span className="h-0.5 w-3 bg-zinc-400 dark:bg-zinc-500" />
-                                      <span className="rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium whitespace-nowrap">{c.how}</span>
-                                      <span className="h-0.5 flex-1 bg-zinc-400 dark:bg-zinc-500" />
-                                      <ArrowRight className="-ml-1 size-3.5 text-zinc-500" />
-                                    </span>
-                                    {node(c.part, true)}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          ) : (
-                            callees.map((c) => (
-                              <div key={c.id} className="flex items-center">
-                                <span className="flex w-40 flex-col items-center px-2">
-                                  <span className="text-[11px] font-medium whitespace-nowrap text-muted-foreground">starts it {c.how}</span>
-                                  <span className="flex w-full items-center">
-                                    <span className="h-0.5 flex-1 bg-zinc-400 dark:bg-zinc-500" />
-                                    <ArrowRight className="-ml-1 size-4 text-zinc-500" />
-                                  </span>
-                                </span>
-                                {node(c.part)}
-                              </div>
-                            ))
-                          )
-                        ) : null}
-                      </div>
+                      {chain(root)}
                     </div>
                     {nextRoot ? (
-                      <div className="flex items-center gap-2 py-1.5 pl-[120px] text-[12px] text-muted-foreground">
-                        <span className="flex flex-col items-center">
+                      <div className={cn("flex items-center gap-2 py-1.5 pl-[120px] text-[12px] text-muted-foreground", !feeder && "py-2")}>
+                        <span className={cn("flex flex-col items-center", !feeder && "hidden")}>
                           <span className="h-3 border-l-2 border-dashed border-zinc-400 dark:border-zinc-500" />
                           <ArrowDown className="-mt-1 size-3.5 text-zinc-500" />
                         </span>
@@ -666,6 +695,12 @@ function EditPart({
   const [how, setHow] = useState(caller?.calls?.find((c) => c.id === p.id)?.how ?? "once for each item")
   const [steps, setSteps] = useState(p.steps)
   const starts = parts.filter((x) => x.id !== p.id)
+  // What happens when this part is done: it starts other parts, or hands its results to one that runs on its own schedule.
+  const [links, setLinks] = useState<Conn[]>([
+    ...(p.calls ?? []).map((c) => ({ type: "starts" as const, to: c.id, text: c.how })),
+    ...(p.feeds ? [{ type: "hands" as const, to: p.feeds.id, text: p.feeds.what }] : []),
+  ])
+  const setLink = (i: number, patch: Partial<Conn>) => setLinks((all) => all.map((l, j) => (j === i ? { ...l, ...patch } : l)))
 
   const save = () => {
     const start: Start =
@@ -674,7 +709,20 @@ function EditPart({
         : kind === "event"
           ? { kind, text: event }
           : { kind: "called", by, text: `Called by ${parts.find((x) => x.id === by)?.n}` }
-    onSave({ ...p, name: name.trim() || p.name, start, steps: steps.filter((s) => s.trim()) }, kind === "called" ? by : null, how)
+    const calls = links.filter((l) => l.type === "starts" && l.to).map((l) => ({ id: l.to, how: l.text.trim() || "each time" }))
+    const hand = links.find((l) => l.type === "hands" && l.to)
+    onSave(
+      {
+        ...p,
+        name: name.trim() || p.name,
+        start,
+        steps: steps.filter((s) => s.trim()),
+        calls: calls.length ? calls : undefined,
+        feeds: hand ? { id: hand.to, what: hand.text.trim() || "its results" } : undefined,
+      },
+      kind === "called" ? by : null,
+      how
+    )
   }
 
   return (
@@ -784,6 +832,77 @@ function EditPart({
             <Plus /> Add a step
           </Button>
         </div>
+
+        <div className="flex flex-col gap-2">
+          <Label>When it&apos;s done</Label>
+          <span className="-mt-1 text-xs text-muted-foreground">
+            How this part connects to the next. <b className="font-medium">Starts</b> runs the other part right away. <b className="font-medium">Hands results to</b> saves them for a
+            part that runs on its own schedule.
+          </span>
+          {links.length ? (
+            <ul className="flex flex-col gap-2">
+              {links.map((l, i) => {
+                const target = parts.find((x) => x.id === l.to)
+                return (
+                  <li key={i} className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <Select value={l.type} onValueChange={(v) => setLink(i, { type: v as Conn["type"], text: v === "starts" ? "once for each item" : "its results" })}>
+                        <SelectTrigger className="h-8 w-auto flex-none bg-background" aria-label="Connection">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="starts">Starts</SelectItem>
+                          <SelectItem value="hands">Hands results to</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Select value={l.to} onValueChange={(v) => setLink(i, { to: v })}>
+                        <SelectTrigger className="h-8 min-w-0 flex-1 bg-background" aria-label="Part">
+                          <SelectValue placeholder="Pick a part" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {starts.map((x) => (
+                            <SelectItem key={x.id} value={x.id}>
+                              Part {x.n}. {x.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button size="icon-sm" variant="ghost" aria-label="Remove connection" onClick={() => setLinks((all) => all.filter((_, j) => j !== i))}>
+                        <X />
+                      </Button>
+                    </div>
+                    <Input
+                      className="h-8 bg-background"
+                      aria-label={l.type === "starts" ? "How often" : "What it hands on"}
+                      value={l.text}
+                      onChange={(e) => setLink(i, { text: e.target.value })}
+                      placeholder={l.type === "starts" ? "once per carrier" : "new loads"}
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      {l.type === "starts"
+                        ? target
+                          ? `Part ${target.n} will run ${l.text || "each time"}, started by this part.${target.start.kind !== "called" ? " It loses its own start." : ""}`
+                          : "Pick the part it starts."
+                        : target
+                          ? `Part ${target.n} picks up ${l.text || "the results"} on its next run (${target.start.kind === "schedule" ? target.start.text.toLowerCase() : "when it runs"}).`
+                          : "Pick the part that picks them up."}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <span className="rounded-lg border border-dashed px-3 py-2 text-[13px] text-muted-foreground">Nothing. The work ends here.</span>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-fit"
+            onClick={() => setLinks((all) => [...all, { type: "starts", to: "", text: "once for each item" }])}
+          >
+            <Plus /> Add a connection
+          </Button>
+        </div>
       </div>
       <SheetFooter className="flex-row items-center border-t p-5">
         <Button size="sm" onClick={save}>
@@ -796,6 +915,8 @@ function EditPart({
     </>
   )
 }
+
+type Conn = { type: "starts" | "hands"; to: string; text: string }
 
 function AddPart({ parts, onAdd }: { parts: Part[]; onAdd: (name: string, start: Start, how: string) => void }) {
   const [kind, setKind] = useState<Start["kind"] | null>(null)
