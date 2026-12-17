@@ -89,7 +89,7 @@ export function AutomationsList() {
           <span className="min-w-0 flex-1">
             <b className="font-medium">2 workflows work together.</b> {SUGGESTION.why} Join them into one workflow, so you see them and turn them on as one?
           </span>
-          <Button size="sm" onClick={() => setDialog("group")}>
+          <Button size="sm" variant="outline" className="border-blue-300 bg-white text-blue-800 hover:bg-blue-100 dark:bg-transparent dark:text-blue-100" onClick={() => setDialog("group")}>
             Join them
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setHideTip(true)}>

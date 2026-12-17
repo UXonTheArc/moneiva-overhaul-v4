@@ -57,7 +57,7 @@ export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { ini
           }
           peek={agents.length === 1 ? `All answered by ${agents[0]}` : `Answered by ${agents.length} agents`}
           action={
-            <Button size="sm" onClick={() => setEdit("new")}>
+            <Button size="sm" variant="outline" onClick={() => setEdit("new")}>
               <Plus /> Add inbox
             </Button>
           }
@@ -76,7 +76,7 @@ export function LearnsFrom({ initialDocsOpen = false, initialDoc = null }: { ini
           }
           peek="Guides, rate sheets, dock hours"
           action={
-            <Button size="sm" onClick={upload}>
+            <Button size="sm" variant="outline" onClick={upload}>
               <Upload /> Upload documents
             </Button>
           }

@@ -719,7 +719,7 @@ function ThreadDetail({
         <span className="text-[13px] text-muted-foreground">
           Anything you don&apos;t mark counts as correct. Next thread skips what you already marked.
         </span>
-        <Button onClick={onNext}>
+        <Button variant="outline" onClick={onNext}>
           Next thread
           <ArrowRight />
         </Button>
