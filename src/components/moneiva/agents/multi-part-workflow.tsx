@@ -624,7 +624,7 @@ export function MultiPartWorkflow({
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
             <RunsList runs={s.runs} onOpen={setRunId} />
             <Deep>
-              <AgentsCard parts={parts} runs={s.runs} onOpenRun={setRunId} />
+              <AgentsCard parts={parts} runs={s.runs} onOpenRun={setRunId} flow={s.name} />
             </Deep>
           </div>
         </TabsContent>
@@ -665,7 +665,7 @@ export function MultiPartWorkflow({
   );
 }
 
-function AgentsCard({ parts, runs, onOpenRun }: { parts: Part[]; runs: FlowRun[]; onOpenRun: (id: string) => void }) {
+function AgentsCard({ parts, runs, onOpenRun, flow }: { parts: Part[]; runs: FlowRun[]; onOpenRun: (id: string) => void; flow: string }) {
   const agents = [...new Set(parts.flatMap((p) => p.agents))];
   // An agent that stopped a run says so here too, with a way into that run.
   const stuck = (a: string) => runs.find((r) => r.result === "Couldn't finish" && r.why?.agent === a);
@@ -699,7 +699,7 @@ function AgentsCard({ parts, runs, onOpenRun }: { parts: Part[]; runs: FlowRun[]
                 </span>
               </span>
               <Link
-                href={activityForAgent(a)}
+                href={activityForAgent(a, undefined, flow)}
                 className="text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400"
               >
                 Activity
@@ -930,7 +930,7 @@ function ViewPart({
                 <li key={a} className="flex items-center justify-between gap-2">
                   {a}
                   <Link
-                    href={activityForAgent(a)}
+                    href={activityForAgent(a, undefined, name)}
                     className="text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400"
                   >
                     See its activity

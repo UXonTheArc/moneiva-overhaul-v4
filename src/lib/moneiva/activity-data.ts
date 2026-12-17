@@ -31,6 +31,8 @@ export type ActivityRow = {
   lines?: ActivityLine[]
   msgs?: ActivityMsg[]
   steps: ActivityStep[]
+  /** Workflows this email or call was part of (a run of each). */
+  workflows?: string[]
 }
 
 export const STATUS_LABEL: Record<ActivityStatus, string> = {
@@ -49,7 +51,7 @@ export const STATUS_DOT: Record<ActivityStatus, string> = {
   ign: "bg-zinc-400",
 }
 
-export type FilterKey = "agent" | "channel" | "status" | "type"
+export type FilterKey = "agent" | "channel" | "status" | "type" | "workflow"
 export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] = [
   { key: "agent", title: "Agent", opts: ["Email and texts", "Inbound phone line", "Carrier check calls", "OS&D check calls", "Catalog updates"] },
   { key: "channel", title: "Channel", opts: ["Email", "Inbound call", "Outbound call", "Text message"] },
@@ -59,6 +61,12 @@ export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] =
     title: "Situation",
     // Every situation in the Playbook, so Playbook can link here filtered to any one of them.
     opts: REQUEST_TYPES.map((t) => t.name),
+  },
+  {
+    key: "workflow",
+    title: "Workflow",
+    // Workflow pages link here to show the emails and calls their runs made.
+    opts: ["Email classification", "Damage report follow-up", "Grouping BOLs", "Late load updates", "OS&D phone check", "Missed call follow-up"],
   },
 ]
 
@@ -70,9 +78,96 @@ export const INBOX_LINK: Record<string, string> = {
   r4: "/inbox?item=r1",
   r6: "/inbox?item=r3",
   r8: "/inbox",
+  w3: "/agents/osd",
+  w5: "/inbox",
 }
 
-export const ACTIVITY: ActivityRow[] = [
+
+// Emails and calls made by workflow runs. The newest work, so they sit at the top.
+const EC = ["Email classification"]
+const RUN_ROWS: ActivityRow[] = [
+  { id: 'w1', agent: 'Email and texts', when: 'Today, 10:42 AM', channel: 'Email', from: 'Dana Brooks', customer: 'Dana Brooks, Bluefin Supply',
+    about: 'Rate for 2 pallets Chicago to Dallas', type: 'Rate request', stage: 'Autopilot', status: 'done', workflows: EC,
+    ref: 'Quote Q-4471', by: 'Operator', statusNote: 'Quote sent',
+    asked: 'A rate for 2 pallets from Chicago to Dallas next week.',
+    did: 'Email classification sorted it as a rate request and ran Send rate quote. The quote went out on its own.',
+    msgs: [
+      { who: 'Dana Brooks', addr: 'dana@example.test', time: 'Today, 10:41 AM', body: 'Hi, can I get a rate for 2 pallets Chicago to Dallas, picking up next Tuesday?' },
+      { who: 'The Operator', addr: 'service@example.test', time: 'Today, 10:42 AM', body: 'Hi Dana, 2 pallets Chicago to Dallas picking up Tuesday is $412, quote Q-4471. Reply to book it.' }
+    ],
+    steps: [
+      { title: 'Email received', sub: 'Email classification, part 1' },
+      { title: 'Sorted as Rate request', sub: 'Started part 2, Send rate quote' },
+      { title: 'Quote sent', sub: 'Q-4471', mark: 'ok' }
+    ] },
+  { id: 'w2', agent: 'Email and texts', when: 'Today, 10:20 AM', channel: 'Email', from: 'Lee Park', customer: 'Lee Park, Litware',
+    about: 'Pickup Thursday from our Dock 2', type: 'New pickup request', stage: 'Shadow', status: 'done', workflows: EC,
+    ref: 'Pickup 88290', by: 'Operator', statusNote: 'Pickup booked',
+    asked: 'A pickup on Thursday from Dock 2.',
+    did: 'Email classification sorted it as a pickup request and ran Book a pickup. Pickup 88290 is booked in Acme.',
+    msgs: [
+      { who: 'Lee Park', addr: 'lee@example.test', time: 'Today, 10:19 AM', body: 'Please schedule a pickup Thursday from Dock 2, 4 pallets.' },
+      { who: 'The Operator', addr: 'service@example.test', time: 'Today, 10:21 AM', body: 'Hi Lee, pickup 88290 is booked for Thursday, Dock 2, 4 pallets.' }
+    ],
+    steps: [
+      { title: 'Email received', sub: 'Email classification, part 1' },
+      { title: 'Sorted as Pickup request', sub: 'Started part 5, Book a pickup' },
+      { title: 'Pickup 88290 booked', sub: 'Number sent to Lee Park', mark: 'ok' }
+    ] },
+  { id: 'w3', agent: 'OS&D check calls', when: 'Today, 7:10 AM', channel: 'Outbound call', from: 'Fabrikam Foods', customer: 'Fabrikam Foods receiving, Dock 4',
+    about: 'Call to confirm a crushed pallet', type: 'Damage report', stage: 'Autopilot', status: 'fail', workflows: [...EC, 'Damage report follow-up'],
+    ref: 'PRO 0300100456', by: 'OS&D check calls', statusNote: "Couldn't place the call. Its number (555) 010-0199 can no longer place calls.",
+    asked: 'Call Fabrikam Foods receiving to confirm the crushed pallet on PRO 0300100456.',
+    did: "Tried to call, but the agent's number can no longer place calls. Nobody has been told about the damage yet. Pick another number on the agent, then run it again.",
+    ask: 'Pick another number on OS&D check calls, then run it again from the workflow.',
+    cta: 'Fix the agent',
+    steps: [
+      { title: 'Started by Damage report follow-up', sub: 'Email classification, part 4' },
+      { title: 'Calling (555) 010-0420', sub: 'From (555) 010-0199' },
+      { title: "Couldn't place the call", sub: 'The number can no longer place calls', mark: 'bad' }
+    ] },
+  { id: 'w4', agent: 'Email and texts', when: 'Today, 7:10 AM', channel: 'Email', from: 'Morgan Diaz', customer: 'Morgan Diaz, Fabrikam Foods',
+    about: 'Crushed pallet on PRO 0300100456', type: 'Damage report', stage: 'Autopilot', status: 'done', workflows: [...EC, 'Damage report follow-up'],
+    ref: 'PRO 0300100456', by: 'Operator', statusNote: 'Sorted and handed to Damage report follow-up',
+    asked: 'Report of 1 crushed pallet delivered Oct 10.',
+    did: 'Sorted it as a damage report and started Damage report follow-up. That run couldn\'t finish: see the call below.',
+    msgs: [
+      { who: 'Morgan Diaz', addr: 'morgan@example.test', time: 'Today, 7:09 AM', body: 'One pallet on PRO 0300100456 arrived crushed. Photos attached.' }
+    ],
+    steps: [
+      { title: 'Email received', sub: 'Email classification, part 1' },
+      { title: 'Sorted as Damage report', sub: 'Started part 4, Damage report follow-up', mark: 'ok' }
+    ] },
+  { id: 'w5', agent: 'Email and texts', when: 'Dec 14, 2:01 PM', channel: 'Email', from: 'Swift Lines', customer: 'Swift Lines dispatch (carrier)',
+    about: 'BOL for 3 loads (test run)', type: 'BOL request', stage: 'Shadow', status: 'needs', workflows: ['Grouping BOLs'],
+    ref: 'Loads 5521, 5524, 5530', by: 'Operator', statusNote: 'The scanned BOL was too blurry to read. Waiting in Inbox.',
+    asked: 'Swift Lines replied with a scanned BOL.',
+    did: 'Check one thread couldn\'t read the attachment, so it sent it to Inbox for someone to enter the BOL number.',
+    ask: 'Enter the BOL number from the scan so the run can finish.',
+    cta: 'Open in Inbox',
+    msgs: [
+      { who: 'Swift Lines', addr: 'dispatch@example.test', time: 'Dec 14, 1:58 PM', body: 'BOL attached for all three loads.' }
+    ],
+    steps: [
+      { title: 'Found by Group threads waiting for a BOL', sub: 'Grouping BOLs, part 4' },
+      { title: 'Check one thread', sub: 'Grouping BOLs, part 5' },
+      { title: "Couldn't read the attachment", sub: 'Sent to Inbox', mark: 'wait' }
+    ] },
+  { id: 'w6', agent: 'Email and texts', when: 'Dec 14, 10:05 AM', channel: 'Email', from: 'Northwind Freight', customer: 'Northwind Freight dispatch (carrier)',
+    about: 'BOL request for 6 loads (test run)', type: 'BOL request', stage: 'Shadow', status: 'done', workflows: ['Grouping BOLs'],
+    ref: '6 loads', by: 'Operator', statusNote: 'Sent to the test inbox',
+    asked: 'Nothing. Grouping BOLs wrote to the carrier.',
+    did: 'Grouped 6 loads for Northwind Freight into one email asking for their BOLs. Test run, so it went to the test inbox.',
+    msgs: [
+      { who: 'The Operator', addr: 'service@example.test', time: 'Dec 14, 10:05 AM', body: 'Hi, could you send the BOLs for these 6 loads: 5501, 5503, 5507, 5510, 5512, 5515? Thank you.' }
+    ],
+    steps: [
+      { title: 'Grouped by Group new loads by carrier', sub: 'Grouping BOLs, part 2' },
+      { title: 'First email to one carrier', sub: 'Grouping BOLs, part 3', mark: 'ok' }
+    ] },
+]
+
+export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
   { id: 'r0', agent: 'Inbound phone line', when: 'Oct 12, 3:40 PM', channel: 'Inbound call', from: 'Casey Nguyen', customer: 'Casey Nguyen, Contoso Retail',
     about: 'Reschedule pickup 9800777', type: 'Confirmation on a pickup', stage: 'Shadow', status: 'needs',
     ref: 'Pickup 9800777', by: 'Inbound phone line, waiting for a person', statusNote: 'Call to return', length: '1:18',

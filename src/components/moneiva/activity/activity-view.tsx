@@ -52,7 +52,9 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
   const q = query.trim().toLowerCase()
   const rows = ACTIVITY.filter(
     (r) =>
-      FILTER_MENUS.every((m) => f[m.key].length === 0 || f[m.key].includes(rowValue(r, m.key))) &&
+      FILTER_MENUS.every((m) =>
+        f[m.key].length === 0 || (m.key === "workflow" ? (r.workflows ?? []).some((w) => f.workflow.includes(w)) : f[m.key].includes(rowValue(r, m.key)))
+      ) &&
       (!q || [r.from, r.customer, r.about, r.ref, r.type].some((s) => s.toLowerCase().includes(q)))
   )
   const current = ACTIVITY.find((r) => r.id === open)
@@ -205,7 +207,7 @@ export function ActivityView({ initial }: { initial: ActivityInitial }) {
 }
 
 const TABS: SheetTab[] = ["summary", "convo", "steps", "agent", "canvas"]
-export const EMPTY_FILTERS: Filters = { agent: [], channel: [], status: [], type: [] }
+export const EMPTY_FILTERS: Filters = { agent: [], channel: [], status: [], type: [], workflow: [] }
 
 /**
  * Deep links: ?item=r1 opens a row, &tab=convo|steps|agent|canvas picks the sheet tab,
