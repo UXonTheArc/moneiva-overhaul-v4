@@ -436,7 +436,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-4.5 px-6 pt-4 pb-5">
+            <div data-tour-panel className="flex flex-1 flex-col gap-4.5 px-6 pt-4 pb-5">
               {sub === "main" && cur.kind === "reply" ? (
                 <ReplyMain
                   item={cur}

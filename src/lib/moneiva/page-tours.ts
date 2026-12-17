@@ -5,32 +5,40 @@
 
 import { MULTI_FLOWS } from "./workflow-parts-data"
 
-export type TourTarget = { text?: string; sel?: string; tag?: string; up?: string; parents?: number; scope?: "sheet" }
+export type TourTarget = { text?: string; sel?: string; tag?: string; up?: string; parents?: number; scope?: "sheet"; last?: boolean }
 /** Before a step shows, the guide can click things for you: open a row's sheet, switch a tab. */
 export type TourAction = { click: TourTarget } | { close: true }
-export type TourStep = { title: string; body: string; target?: TourTarget; before?: TourAction[] }
+/** `with` adds a second element to the highlight, e.g. the selected tab together with what it shows. */
+export type TourStep = { title: string; body: string; target?: TourTarget; with?: TourTarget; before?: TourAction[] }
 
 const SHEET = { scope: "sheet" as const, sel: '[data-slot="sheet-content"]' }
 const sheetTab = (text: string): TourAction => ({ click: { scope: "sheet", tag: '[role="tab"]', text } })
 const panel = { scope: "sheet" as const, sel: '[role="tabpanel"][data-state="active"]' }
 const pageTab = (text: string): TourAction => ({ click: { tag: '[role="tab"]', text } })
-const pagePanel = (near: string): TourTarget => ({ sel: '[role="tabpanel"][data-state="active"]', text: near })
+/** The tab that's selected, highlighted together with its panel. */
+const tabAndPanel = (text: string) => ({
+  before: [pageTab(text)],
+  target: { tag: '[role="tab"]', text } as TourTarget,
+  with: { sel: '[data-tour-panel], [role="tabpanel"][data-state="active"]', last: true } as TourTarget,
+})
 
 const CARD = '[data-slot="card"]'
 
 const TOURS: Record<string, TourStep[]> = {
   "/": [
-    { title: "Your day at a glance", body: "The greeting sums up what your agents did today. The bold numbers are the ones that matter.", target: { text: "Good morning", tag: "h1", parents: 1 } },
-    { title: "Every agent, one row", body: "Each card is one agent: how much it did today, and whether it needs you. Red means it stopped.", target: { text: "Email and texts", up: CARD, parents: 1 } },
-    { title: "Your KPIs", body: "Charts you pinned from Trends. Each one names the agent and field it comes from.", target: { text: "Your KPIs", tag: "h2", parents: 1 } },
-    { title: "Where the Operator stands", body: "Each situation and how far the Operator has come with it: Learn, Shadow, Review or Autopilot.", target: { text: "Where the Operator is", tag: "h2", parents: 1 } },
+    { title: "Your day at a glance", body: "One sentence on what your agents did and how many of your goals are on track.", target: { text: "Good morning", tag: "h1", parents: 1 } },
+    { title: "What needs you", body: "Everything waiting for a person, in one line: replies, calls, new situations, and workflows that couldn't finish.", target: { text: "things need you", up: "div.rounded-2xl" } },
+    { title: "Your goals", body: "The targets your team set. Each says on track or behind, and opens the work behind it.", target: { text: "Your goals", tag: "h2", parents: 2 } },
+    { title: "Ready for Autopilot", body: "Situations and workflows climb the same steps. When one reaches its goal, Move up is one click, and only your team can press it.", target: { text: "Ready for Autopilot", tag: "h2", parents: 2 } },
+    { title: "What got done", body: "Results, not rows: each card names the agent or workflow that did it.", target: { text: "What got done", tag: "h2", parents: 2 } },
+    { title: "Your agents", body: "Who did the work. Red means one stopped and needs fixing.", target: { text: "Your agents", tag: "h2", parents: 2 } },
   ],
   "/inbox": [
     { title: "Work waiting for a person", body: "Replies to approve, calls to follow up, and new situations to name. Filter by kind here.", target: { sel: 'main [data-slot="tabs-list"]' } },
     { title: "Oldest first", body: "Pick any item. The oldest waits at the top so nothing sits too long.", target: { text: "Oldest first", up: CARD } },
-    { title: "What it wants to do", body: "The reply the Operator would send, with why it chose it.", before: [pageTab("Suggested reply")], target: { text: "Suggested reply", tag: "button", up: CARD } },
-    { title: "The email thread", body: "Everything the customer and your team wrote, so you can check the reply fits.", before: [pageTab("Email thread")], target: { text: "Suggested reply", tag: "button", up: CARD } },
-    { title: "What it checked", body: "What it looked up before writing: Acme, the Playbook, your rules.", before: [pageTab("What it checked")], target: { text: "Suggested reply", tag: "button", up: CARD } },
+    { title: "Suggested reply", body: "The reply the Operator would send, with why it chose it.", ...tabAndPanel("Suggested reply") },
+    { title: "Email thread", body: "Everything the customer and your team wrote, so you can check the reply fits.", ...tabAndPanel("Email thread") },
+    { title: "What it checked", body: "What it looked up before writing: Acme, the Playbook, your rules.", ...tabAndPanel("What it checked") },
     { title: "You decide", body: "Send it, edit it first, or don't send. Every choice teaches the Operator.", before: [pageTab("Suggested reply")], target: { text: "Send reply", tag: "button", parents: 1 } },
   ],
   "/activity": [
@@ -53,14 +61,16 @@ const TOURS: Record<string, TourStep[]> = {
     { title: "Grouped by stage", body: "Situations are grouped by how far along they are. Pick one to see it.", target: { text: "Pickup status without a reference", tag: "button", up: CARD } },
     { title: "Where it stands", body: "The stage, how often it matched your team, and the Situation recap of what happened last time.", target: { sel: "main h2", up: CARD } },
     { title: "Move it up when you're ready", body: "Change stage moves it to the next step. It never moves on its own.", target: { text: "Change stage", tag: "button" } },
+    { title: "Summaries", body: "Every situation as a Situation recap: the question, the steps and the result, side by side.", before: [{ click: { text: "Summaries", tag: "button" } }], target: { text: "Summaries", tag: "button", parents: 1 }, with: { sel: '[role="tabpanel"][data-state="active"]', last: true } },
+    { title: "Rules", body: "What your team says the Operator must always do, like \"Don't reply with a status for pickups over 90 days old\". Rules apply at every stage.", ...tabAndPanel("Rules") },
   ],
   "/training": [
     { title: "What it learns from", body: "Your inboxes and documents. Open either one to see the details, add an inbox or upload documents.", target: { text: "Inboxes", tag: "button", up: CARD, parents: 1 } },
     { title: "Check what it learned", body: "Threads from your history. For each one, see what your team did and what the Operator would do.", target: { text: "Check first", up: CARD } },
     { title: "Is it right?", body: "Mark it right or not right. Anything you don't mark counts as correct.", target: { text: "Looks right", tag: "button", parents: 1 } },
-    { title: "The email thread", body: "What the customer wrote and what your team did, with what the Operator would have done after each email.", before: [pageTab("Email thread")], target: { tag: '[role="tablist"]', text: "Email thread", parents: 1 } },
-    { title: "Suggested actions", body: "The actions it would have taken, like looking up a PRO or replying.", before: [pageTab("Suggested actions")], target: { tag: '[role="tablist"]', text: "Email thread", parents: 1 } },
-    { title: "What it learned", body: "The facts it picked up from this thread. Remove any that are wrong.", before: [pageTab("What it learned")], target: { tag: '[role="tablist"]', text: "Email thread", parents: 1 } },
+    { title: "The email thread", body: "What the customer wrote and what your team did, with what the Operator would have done after each email.", ...tabAndPanel("Email thread") },
+    { title: "Suggested actions", body: "The actions it would have taken, like looking up a PRO or replying.", ...tabAndPanel("Suggested actions") },
+    { title: "What it learned", body: "The facts it picked up from this thread. Remove any that are wrong.", ...tabAndPanel("What it learned") },
     { title: "Keep going", body: "Next thread skips the ones you already marked.", before: [pageTab("Email thread")], target: { text: "Next thread", tag: "button" } },
   ],
   "/agents": [
@@ -84,8 +94,8 @@ const TOURS: Record<string, TourStep[]> = {
 const AGENT: TourStep[] = [
   { title: "One agent", body: "Who it is, what it may do, and where it works.", target: { tag: "h1", text: "", parents: 2 } },
   { title: "Its tabs", body: "Profile, where it works, the situations it handles, how it runs, its tools and its data.", target: { sel: 'main [data-slot="tabs-list"]' } },
-  { title: "Where it works", body: "Every workflow it's part of and the agents it works with there. Each line links to Activity filtered to this agent.", before: [pageTab("Where it works")], target: pagePanel("") },
-  { title: "Situations", body: "The situations it handles and how far along each one is.", before: [pageTab("Situations")], target: pagePanel("") },
+  { title: "Where it works", body: "Every workflow it's part of and the agents it works with there. Each line links to Activity filtered to this agent.", ...tabAndPanel("Where it works") },
+  { title: "Situations", body: "The situations it handles and how far along each one is.", ...tabAndPanel("Situations") },
   { title: "Try it safely", body: "Test agent runs it without sending anything or placing real calls.", before: [pageTab("Profile")], target: { text: "Test agent", tag: "button" } },
 ]
 
@@ -96,7 +106,7 @@ const MULTI: TourStep[] = [
   { title: "Open a part", body: "Click any part to see its steps, what starts it, what it hands on, and its agents.", before: [{ click: { text: "Check one thread", up: "button" } }], target: SHEET },
   { title: "Change it", body: "Edit canvas: click any part to change its start, steps and what it connects to, or add a part.", before: [{ close: true }], target: { text: "Edit canvas", tag: "button" } },
   { title: "Turn it on in order", body: "Turn on does each step below in the right order, starting with turning off the old workflow. Roll back undoes it.", before: [pageTab("Canvas")], target: { text: "What Turn on does", up: CARD } },
-  { title: "Follow its runs", body: "Runs shows each run from start to finish, across every part, and the agents working together.", before: [pageTab("Runs")], target: pagePanel("") },
+  { title: "Follow its runs", body: "Runs shows each run from start to finish, across every part, and the agents working together.", ...tabAndPanel("Runs") },
 ]
 
 const SIMPLE: TourStep[] = [

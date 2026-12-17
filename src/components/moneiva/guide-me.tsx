@@ -29,7 +29,8 @@ function find(t?: TourTarget): HTMLElement | null {
   if (t.sel && main.matches(t.sel)) {
     el = main
   } else if (t.sel) {
-    el = [...main.querySelectorAll(t.sel)].find(visible) ?? null
+    const all = [...main.querySelectorAll(t.sel)].filter(visible)
+    el = (t.last ? all[all.length - 1] : all[0]) ?? null
   } else {
     const norm = (s: string | null) => (s ?? "").replace(/\s+/g, "").toLowerCase()
     const want = norm(t.text ?? "")
@@ -126,7 +127,15 @@ function Tour({ steps: all, onClose }: { steps: TourStep[]; onClose: () => void 
 
   const measure = useCallback(() => {
     const el = find(step?.target)
-    setRect(el ? el.getBoundingClientRect() : null)
+    const extra = step?.with ? find(step.with) : null
+    if (!el) return setRect(null)
+    const r = el.getBoundingClientRect()
+    if (!extra) return setRect(r)
+    // The highlight covers both: e.g. the selected tab and the panel it shows.
+    const e = extra.getBoundingClientRect()
+    const left = Math.min(r.left, e.left)
+    const top = Math.min(r.top, e.top)
+    setRect(new DOMRect(left, top, Math.max(r.right, e.right) - left, Math.max(r.bottom, e.bottom) - top))
   }, [step])
 
   useLayoutEffect(() => {

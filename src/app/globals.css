@@ -193,3 +193,32 @@ html.dark[data-view="simple"] [data-slot="sidebar-inset"] {
 html.dark[data-view="simple"] [data-slot="sidebar-inset"] > header {
   background: rgb(0 0 0 / 0.8);
 }
+
+/* Everything clickable shows the pointer finger. */
+@layer base {
+  button:not(:disabled),
+  a[href],
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [role="radio"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="combobox"],
+  input[type="checkbox"],
+  input[type="radio"],
+  tbody tr[data-href],
+  tbody tr:has(> td button:only-child) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}

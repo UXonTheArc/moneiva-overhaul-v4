@@ -13,18 +13,19 @@ export type PageSummary = {
 
 const S: Record<string, PageSummary> = {
   "/": {
-    purpose: "Your day at a glance: what your agents did, and the few things that need a person.",
+    purpose: "What got done, whether your goals are being met, and what's ready to run on its own.",
     stats: [
-      { n: "34", label: "emails, texts and calls handled today", tone: "blue" },
-      { n: "86%", label: "needed no one", tone: "green" },
       { n: "8", label: "things need you", tone: "amber" },
+      { n: "2 of 4", label: "goals on track", tone: "green" },
+      { n: "1", label: "job ready to move up", tone: "blue" },
     ],
     points: [
-      "The Operator answers email, texts and calls. Task agents make scripted calls.",
-      "Anything it isn't sure about waits in Inbox for your team.",
-      "Each situation earns its way from Learn to Autopilot, and your team decides when it moves.",
+      "Needs you: everything waiting for a person, in one place.",
+      "Your goals: the targets your team set, on track or behind.",
+      "Ready for Autopilot: situations and workflows climb the same steps, and your team decides when each one moves up.",
+      "What got done: results, with the agent or workflow that did it.",
     ],
-    deep: "The full page adds KPI charts and every agent's numbers.",
+    deep: "The full page adds every agent's numbers.",
   },
   "/inbox": {
     purpose: "The only place work waits for a person: replies to approve, calls to return, and new situations to name.",
