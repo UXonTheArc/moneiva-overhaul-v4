@@ -123,8 +123,8 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
   const canvas = [
     { kind: "Starts when", title: startLine, sub: start === "workflow" ? "Add it to a workflow from Workflows" : address.replace(" (new number)", "") },
     { kind: "Agent", title: `${agentName} ${isCall ? "makes the call" : kind === "email" ? "writes the email" : "reads the file"}`, sub: job.goal || "Set its goal on Profile" },
-    { kind: "Check", title: "Did it get what it needed?", sub: "Yes: go on. No: try again later, then send to Inbox." },
-    { kind: "Approval", title: "Wait for approval while in Learn", sub: "Shows in Inbox until someone approves it" },
+    { kind: "Check", title: "Did it get what it needed?", sub: "Yes: go on. No: try again later, then send to Needs you." },
+    { kind: "Approval", title: "Wait for approval while in Learn", sub: "Shows in Needs you until someone approves it" },
     { kind: "Action", title: ACTION[kind], sub: "With what it found" },
     { kind: "Record", title: "Log to Activity", sub: isCall ? "Recording, transcript and summary" : "What came in and what it did" },
   ]

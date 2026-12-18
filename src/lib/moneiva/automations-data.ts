@@ -54,7 +54,7 @@ export const AUTOMATION_STATUS_OPTIONS = [
   { value: "live", label: "Live", sub: "Runs on every new damage report." },
   { value: "test", label: "Test only", sub: "Runs but sends nothing and places no calls. Results show in Training." },
   { value: "paused", label: "Paused", sub: "New reports wait. They run when you set it back to Live." },
-  { value: "off", label: "Off", sub: "Stops starting runs. New reports go to Inbox for a person." },
+  { value: "off", label: "Off", sub: "Stops starting runs. New reports go to Needs you for a person." },
 ] as const
 
 export type CanvasNode = { id: string; n: string; kind: string; title: string; sub: string; fields: [string, string][] }
@@ -68,8 +68,8 @@ export const NODES: Record<string, CanvasNode> = {
     fields: [["Agent", "OS&D check calls. Its voice, name and call tools come from its agent page."], ["Calls", "The site phone the Operator found"], ["If no one answers", "Leave a voicemail and try again in 2 hours, up to 3 times"]] },
   cond: { id: "cond", n: "4", kind: "Check", title: "Did the site confirm a problem?", sub: "Uses what OS&D check calls saved from the call",
     fields: [["Checks", "Damage noted, and pieces received against pieces shipped"], ["Problem confirmed", "Open a claim"], ["No problem", "Tell the customer"]] },
-  wait: { id: "wait", n: "5", kind: "Approval", title: "Claims approves the claim", sub: "Shows in Inbox for the claims team",
-    fields: [["Shows in", "Inbox, under Replies"], ["Who can approve", "Claims team"], ["If no one answers", "Remind claims after 1 business day"]] },
+  wait: { id: "wait", n: "5", kind: "Approval", title: "Claims approves the claim", sub: "Shows in Needs you for the claims team",
+    fields: [["Shows in", "Needs you, under Replies"], ["Who can approve", "Claims team"], ["If no one answers", "Remind claims after 1 business day"]] },
   send: { id: "send", n: "6", kind: "Action", title: "Email claims and the customer", sub: "Claim number, call summary and photos",
     fields: [["Send to", "claims@example.test, with a copy to the customer"], ["Sign as", "Customer Service Team"]] },
   send2: { id: "send2", n: "5", kind: "Agent", title: "The Operator replies", sub: "Tells the customer the site confirmed everything arrived fine",
@@ -117,11 +117,11 @@ export const RUNS: Run[] = [
       S("Claims approves the claim", "Skipped", "", "todo"), S("Email claims and the customer", "Skipped", "", "todo"), S("Log to Activity", "Saved with the error", "instant")],
     actions: [{ label: "Fix the agent", href: "/agents/osd", primary: true }, { label: "Run it again", href: "#rerun" }, { label: "View in Activity", href: "/activity?workflow=Damage%20report%20follow-up&item=w3" }] },
   { id: "b", started: "Oct 10, 2:20 PM", report: "Short 2 cartons, PRO 0300100388", result: "Waiting for approval", tone: "amber", took: "Waiting 3 days",
-    noteTitle: "Waiting for claims", note: "The site confirmed 2 cartons short. The claim is ready in Inbox. Nothing has been sent yet.",
+    noteTitle: "Waiting for claims", note: "The site confirmed 2 cartons short. The claim is ready in Needs you. Nothing has been sent yet.",
     steps: [S("New email with an OS&D report", "From riley@example.test", "instant"), S("The Operator", "Found PRO 0300100388, delivered Oct 9 to Contoso Retail. Reported: 2 cartons short.", "11 sec"),
       S("OS&D check calls", "Called receiving at (555) 010-0420. They counted 38 of 40 cartons.", "3 min"), S("Did the site confirm a problem?", "Yes. 2 cartons short.", "instant"),
-      S("Claims approves the claim", "In Inbox since Oct 10, 2:24 PM. Reminder sent Oct 13.", "waiting 3 days", "now"), S("Email claims and the customer", "Not started", "", "todo"), S("Log to Activity", "Not started", "", "todo")],
-    actions: [{ label: "Open in Inbox", href: "/inbox", primary: true }, { label: "View in Activity", href: "/activity?workflow=Damage%20report%20follow-up" }] },
+      S("Claims approves the claim", "In Needs you since Oct 10, 2:24 PM. Reminder sent Oct 13.", "waiting 3 days", "now"), S("Email claims and the customer", "Not started", "", "todo"), S("Log to Activity", "Not started", "", "todo")],
+    actions: [{ label: "Open in Needs you", href: "/inbox", primary: true }, { label: "View in Activity", href: "/activity?workflow=Damage%20report%20follow-up" }] },
   { id: "c", started: "Oct 9, 10:40 AM", report: "Possible damage, PRO 0300100301", result: "Done", tone: "green", took: "52 min",
     steps: [S("New email with an OS&D report", "From sam@example.test", "instant"), S("The Operator", "Found PRO 0300100301, delivered Oct 8 to Fabrikam Foods. Reported: wet boxes.", "9 sec"),
       S("OS&D check calls", "Called receiving. Boxes were dry by unloading and nothing was damaged.", "4 min"), S("Did the site confirm a problem?", "No.", "instant"),
@@ -148,11 +148,11 @@ export const SETTINGS: SettingSection[] = [
   { title: "When it runs", sub: "What starts a run, and when.", fields: [
     { label: "Starts when", value: "New email with an OS&D report", options: ["New email with an OS&D report", "New report form"], hint: "The Operator tags these. Change what counts in Playbook." },
     { label: "Hours", value: "Weekdays, 7 AM to 5 PM, the site's time", options: ["Weekdays, 7 AM to 5 PM, the site's time", "Every day, all day"], hint: "Calls only go out while receiving is open." },
-    { label: "Outside those hours", value: "Wait until the next morning", options: ["Wait until the next morning", "Put it in Inbox for claims"] },
+    { label: "Outside those hours", value: "Wait until the next morning", options: ["Wait until the next morning", "Put it in Needs you for claims"] },
   ] },
   { title: "Approval and alerts", sub: "Who approves, and who hears when something goes wrong.", fields: [
     { label: "Who can approve claims", value: "Claims team", options: ["Claims team", "Claims lead only", "Customer service team"] },
-    { label: "If a run can't finish", value: "Put the report in Inbox and email Jordan Lee", options: ["Put the report in Inbox and email Jordan Lee", "Put the report in Inbox", "Put the report in Inbox and email Taylor Morgan"] },
+    { label: "If a run can't finish", value: "Put the report in Needs you and email Jordan Lee", options: ["Put the report in Needs you and email Jordan Lee", "Put the report in Needs you", "Put the report in Needs you and email Taylor Morgan"] },
   ] },
 ]
 
@@ -172,7 +172,7 @@ export const SIMPLE_FLOWS: Record<string, SimpleFlow> = {
       yesLabel: "Got an ETA",
       noLabel: "No answer",
       yes: [{ kind: "Agent", title: "The Operator emails the customer", sub: "New ETA and the reason, in your team's words" }],
-      no: [{ kind: "Approval", title: "Dispatcher follows up", sub: "Shows in Inbox with the call summary" }],
+      no: [{ kind: "Approval", title: "Dispatcher follows up", sub: "Shows in Needs you with the call summary" }],
     },
     tail: [{ kind: "Record", title: "Log to Activity", sub: "The call, the ETA and the email" }],
   },

@@ -39,12 +39,12 @@ export const REQUEST_TYPES: RequestType[] = [
 
 export type Rule = { text: string; requestType: string; source: string; by: string; on: string; active: boolean }
 export const RULES: Rule[] = [
-  { text: "If the pickup date is more than 90 days ago, don't reply with the status. Escalate.", requestType: "ETA or status request", source: "From a correction in Inbox", by: "Jordan Lee", on: "Sep 29", active: true },
+  { text: "If the pickup date is more than 90 days ago, don't reply with the status. Escalate.", requestType: "ETA or status request", source: "From a correction in Needs you", by: "Jordan Lee", on: "Sep 29", active: true },
   { text: "If the Acme lookup shows pickup facility 992, don't reply. Escalate.", requestType: "ETA or status request", source: "Added by hand", by: "Jordan Lee", on: "Sep 29", active: true },
-  { text: "If the pickup is for today and closes within an hour, don't reply. Escalate.", requestType: "ETA or status request", source: "From a correction in Inbox", by: "Taylor Morgan", on: "Sep 24", active: true },
+  { text: "If the pickup is for today and closes within an hour, don't reply. Escalate.", requestType: "ETA or status request", source: "From a correction in Needs you", by: "Taylor Morgan", on: "Sep 24", active: true },
   { text: "Only send a proof of delivery to an email address on the account.", requestType: "Proof of delivery request", source: "Added by hand", by: "Taylor Morgan", on: "Sep 22", active: true },
   { text: "Never quote a rate. Forward the email to billing.", requestType: "Billing or rate dispute", source: "Added by hand", by: "Jordan Lee", on: "Sep 20", active: true },
-  { text: "If the PRO doesn't pull up, say the freight hasn't been picked up yet and share the pickup number.", requestType: "PRO tracking request", source: "From a correction in Inbox", by: "Jordan Lee", on: "Sep 18", active: true },
+  { text: "If the PRO doesn't pull up, say the freight hasn't been picked up yet and share the pickup number.", requestType: "PRO tracking request", source: "From a correction in Needs you", by: "Jordan Lee", on: "Sep 18", active: true },
   { text: "Don't reply to auto-replies or out of office messages.", requestType: "Auto-reply or out of office", source: "Added by hand", by: "Taylor Morgan", on: "Sep 16", active: true },
   { text: "Sign every reply \"Customer Service Team\".", requestType: "All situations", source: "Added by hand", by: "Taylor Morgan", on: "Sep 16", active: false }
 ]

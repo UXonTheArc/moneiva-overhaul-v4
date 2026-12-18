@@ -24,7 +24,7 @@ function one(v: string | string[] | undefined) {
  */
 export default function InboxPage({ searchParams }: PageProps<"/inbox">) {
   return (
-    <Page title="Inbox">
+    <Page title="Needs you">
       <Suspense>
         <InboxContent searchParams={searchParams} />
       </Suspense>

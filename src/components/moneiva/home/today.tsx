@@ -79,7 +79,7 @@ export function NeedsYou() {
       </div>
       <Button asChild>
         <Link href="/inbox">
-          Open Inbox
+          See them
           <ArrowRight />
         </Link>
       </Button>

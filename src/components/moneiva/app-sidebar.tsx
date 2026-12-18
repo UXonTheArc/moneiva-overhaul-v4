@@ -58,7 +58,7 @@ const NAV: NavGroup[] = [
     label: "Work",
     items: [
       { title: "Home", icon: Home, href: "/" },
-      { title: "Inbox", icon: Inbox, href: "/inbox", badge: String(inboxItems.length), dot: inboxItems.length ? "amber" : undefined, dotLabel: `${inboxItems.length} need you` },
+      { title: "Needs you", icon: Inbox, href: "/inbox", badge: String(inboxItems.length), dot: inboxItems.length ? "amber" : undefined, dotLabel: `${inboxItems.length} need you` },
       // A red dot only for work that couldn't finish. Activity is a log, so "new" alone isn't worth a dot.
       { title: "Activity", icon: Activity, href: "/activity", dot: FAILS ? "red" : undefined, dotLabel: `${FAILS} couldn't finish` },
     ],

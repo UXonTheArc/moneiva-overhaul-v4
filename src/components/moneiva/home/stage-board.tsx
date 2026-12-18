@@ -23,10 +23,10 @@ const COLS: Record<Stage, { total: string; desc: string }> = {
   Learn: { total: "82 emails not understood yet", desc: "Reads your history and docs. Nothing is sent." },
   Shadow: { total: "40 emails watched", desc: "Predicts what your team will do. Nothing is sent." },
   Review: { total: "17 of 37 replies approved as written", desc: "Drafts each reply. Nothing goes out until someone approves." },
-  Autopilot: { total: "Nothing handled alone yet", desc: "Handles it end to end. Exceptions still come to your Inbox." },
+  Autopilot: { total: "Nothing handled alone yet", desc: "Handles it end to end. Exceptions still come to Needs you." },
 }
 
-/** The three new situations waiting for a name link to Inbox items n1, n2 and n3, in order. */
+/** The three new situations waiting for a name link to Needs you items n1, n2 and n3, in order. */
 const NAME_LINK: Record<string, string> = Object.fromEntries(
   REQUEST_TYPES.filter((t) => t.stage === "Learn").map((t, i) => [t.name, `/inbox?item=n${i + 1}`])
 )

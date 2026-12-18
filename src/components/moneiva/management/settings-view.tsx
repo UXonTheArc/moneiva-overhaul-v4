@@ -104,7 +104,7 @@ export function SettingsView() {
           <Box title="AI rules and risk" sub="Limits that apply to every agent, whatever its stage.">
             <Toggle title="Never promise money" sub="Refunds, credits and rate changes always go to a person." on />
             <Toggle title="Say it's an AI assistant" sub="On calls and in the first email of a thread." on />
-            <Toggle title="Hold anything with legal words" sub="Claims, lawsuits or attorneys go to Inbox." on />
+            <Toggle title="Hold anything with legal words" sub="Claims, lawsuits or attorneys go to Needs you." on />
           </Box>
         </TabsContent>
       </Tabs>

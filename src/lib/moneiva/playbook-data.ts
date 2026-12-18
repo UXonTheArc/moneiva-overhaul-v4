@@ -58,7 +58,7 @@ export const KNOWS: KnowsGroup[] = [
 
 export const FACT_COUNT = KNOWS.reduce((n, g) => n + g.facts.length, 0)
 
-/** Learn types link to the matching "name this situation" item in Inbox. */
+/** Learn types link to the matching "name this situation" item in Needs you. */
 export const LEARN_INBOX_ITEM: Record<string, string> = {
   "Pickup status without a reference": "n1",
   "Freight charges inquiry by PRO": "n2",
@@ -226,7 +226,7 @@ export const STORIES: Record<string, SituationStory> = {
     from: "Jamie Brooks, Fabrikam",
     when: "Oct 15, 11:02 AM",
     steps: [O("Matched it to Proof of delivery request."), S("Found the signed POD in Acme."), O("Checked your rule: the sender is on the account."), O("Drafted a reply with the POD attached.")],
-    result: "Waiting for approval in Inbox.",
+    result: "Waiting for approval in Needs you.",
     outcome: "waiting",
   },
   "Auto-reply or out of office": {

@@ -193,7 +193,7 @@ function AgentCard({
             ) : (
               <MenuItem
                 label="Turn off"
-                sub="New work goes to Inbox for a person"
+                sub="New work goes to Needs you for a person"
                 onSelect={() => onStatus(a, status, "off", `${a.name} turned off.`)}
               />
             )}

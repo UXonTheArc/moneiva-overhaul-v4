@@ -70,7 +70,7 @@ export const FILTER_MENUS: { key: FilterKey; title: string; opts: string[] }[] =
   },
 ]
 
-/** Where each row's call to action goes in Inbox. */
+/** Where each row's call to action goes in Needs you. */
 export const INBOX_LINK: Record<string, string> = {
   r0: "/inbox?filter=call&item=c1",
   r1: "/inbox?item=r4",
@@ -140,18 +140,18 @@ const RUN_ROWS: ActivityRow[] = [
     ] },
   { id: 'w5', agent: 'Email and texts', when: 'Dec 14, 2:01 PM', channel: 'Email', from: 'Swift Lines', customer: 'Swift Lines dispatch (carrier)',
     about: 'BOL for 3 loads (test run)', type: 'BOL request', stage: 'Shadow', status: 'needs', workflows: ['Grouping BOLs'],
-    ref: 'Loads 5521, 5524, 5530', by: 'Operator', statusNote: 'The scanned BOL was too blurry to read. Waiting in Inbox.',
+    ref: 'Loads 5521, 5524, 5530', by: 'Operator', statusNote: 'The scanned BOL was too blurry to read. Waiting in Needs you.',
     asked: 'Swift Lines replied with a scanned BOL.',
-    did: 'Check one thread couldn\'t read the attachment, so it sent it to Inbox for someone to enter the BOL number.',
+    did: 'Check one thread couldn\'t read the attachment, so it sent it to Needs you for someone to enter the BOL number.',
     ask: 'Enter the BOL number from the scan so the run can finish.',
-    cta: 'Open in Inbox',
+    cta: 'Open in Needs you',
     msgs: [
       { who: 'Swift Lines', addr: 'dispatch@example.test', time: 'Dec 14, 1:58 PM', body: 'BOL attached for all three loads.' }
     ],
     steps: [
       { title: 'Found by Group threads waiting for a BOL', sub: 'Grouping BOLs, part 4' },
       { title: 'Check one thread', sub: 'Grouping BOLs, part 5' },
-      { title: "Couldn't read the attachment", sub: 'Sent to Inbox', mark: 'wait' }
+      { title: "Couldn't read the attachment", sub: 'Sent to Needs you', mark: 'wait' }
     ] },
   { id: 'w6', agent: 'Email and texts', when: 'Dec 14, 10:05 AM', channel: 'Email', from: 'Northwind Freight', customer: 'Northwind Freight dispatch (carrier)',
     about: 'BOL request for 6 loads (test run)', type: 'BOL request', stage: 'Shadow', status: 'done', workflows: ['Grouping BOLs'],
@@ -171,7 +171,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
   { id: 'r0', agent: 'Inbound phone line', when: 'Oct 12, 3:40 PM', channel: 'Inbound call', from: 'Casey Nguyen', customer: 'Casey Nguyen, Contoso Retail',
     about: 'Reschedule pickup 9800777', type: 'Confirmation on a pickup', stage: 'Shadow', status: 'needs',
     ref: 'Pickup 9800777', by: 'Inbound phone line, waiting for a person', statusNote: 'Call to return', length: '1:18',
-    ask: 'Call Casey back and move the pickup to Friday morning. The phone line can\'t change pickups.', cta: 'Open in Inbox',
+    ask: 'Call Casey back and move the pickup to Friday morning. The phone line can\'t change pickups.', cta: 'Open in Needs you',
     asked: 'To move pickup 9800777 from Thursday to Friday morning.',
     did: 'Took the request and told Casey someone would call back today.',
     lines: [
@@ -183,13 +183,13 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
     steps: [
       { title: 'Call answered', sub: 'Inbound phone line · Oct 12, 3:40 PM' },
       { title: 'Recognized a pickup change', sub: 'The phone line cannot change pickups' },
-      { title: 'Promised a call back', sub: 'Added to your Inbox' },
-      { title: 'Waiting for someone to call back', sub: 'In your Inbox', mark: 'wait' }
+      { title: 'Promised a call back', sub: 'Added to Needs you' },
+      { title: 'Waiting for someone to call back', sub: 'In Needs you', mark: 'wait' }
     ] },
   { id: 'r1', agent: 'Email and texts', when: 'Oct 9, 8:33 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'Driver on time for pickup 9800123?', type: 'ETA or status request', stage: 'Review', status: 'needs',
     ref: 'Pickup 9800123', by: 'Operator, waiting for approval', statusNote: 'Reply drafted, waiting for approval',
-    ask: 'Approve the reply before it goes out. ETA or status requests are in Review, so every reply waits for a person.', cta: 'Review in Inbox',
+    ask: 'Approve the reply before it goes out. ETA or status requests are in Review, so every reply waits for a person.', cta: 'Review in Needs you',
     asked: 'Whether the driver will make today\'s pickup window for 9800123.',
     did: 'Looked up the pickup in dispatch, found it assigned to a driver for today, and drafted a reply confirming the window.',
     msgs: [
@@ -201,7 +201,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
       { title: 'Recognized as ETA or status request', sub: 'Matched a rule in the Playbook' },
       { title: 'Looked up pickup 9800123', sub: 'Dispatch · assigned for today' },
       { title: 'Drafted a reply', sub: 'Oct 9, 8:34 AM' },
-      { title: 'Waiting for approval', sub: 'In your Inbox', mark: 'wait' }
+      { title: 'Waiting for approval', sub: 'In Needs you', mark: 'wait' }
     ] },
   { id: 'r2', agent: 'Email and texts', when: 'Oct 9, 8:21 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'pickup 9900456', type: 'Confirmation on a pickup', stage: 'Shadow', status: 'prog',
@@ -221,7 +221,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
   { id: 'r3', agent: 'Email and texts', when: 'Oct 9, 8:20 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'Pickup yesterday', type: 'New situation', stage: 'Learn', status: 'needs',
     ref: 'None found', by: 'Not handled yet', statusNote: 'New kind of request',
-    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
+    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Needs you',
     asked: 'Why yesterday\'s pickup did not happen. No pickup number was given.',
     did: 'Could not match it to a situation it knows. Nothing was sent.',
     msgs: [
@@ -230,12 +230,12 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
     steps: [
       { title: 'Email received', sub: 'Gmail · Oct 9, 8:20 AM' },
       { title: 'No matching situation', sub: 'Added to Learn as a new situation' },
-      { title: 'Waiting for a name', sub: 'In your Inbox', mark: 'wait' }
+      { title: 'Waiting for a name', sub: 'In Needs you', mark: 'wait' }
     ] },
   { id: 'r4', agent: 'Email and texts', when: 'Oct 8, 1:02 PM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'Pricing on our last shipment', type: 'New situation', stage: 'Learn', status: 'needs',
     ref: 'None found', by: 'Not handled yet', statusNote: 'New kind of request',
-    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Inbox',
+    ask: 'Name this situation. The Operator has not seen this kind of request before, so it is in Learn.', cta: 'Name it in Needs you',
     asked: 'The price charged on their most recent shipment.',
     did: 'Could not match it to a situation it knows. Nothing was sent.',
     msgs: [
@@ -244,7 +244,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
     steps: [
       { title: 'Email received', sub: 'Gmail · Oct 8, 1:02 PM' },
       { title: 'No matching situation', sub: 'Added to Learn as a new situation' },
-      { title: 'Waiting for a name', sub: 'In your Inbox', mark: 'wait' }
+      { title: 'Waiting for a name', sub: 'In Needs you', mark: 'wait' }
     ] },
   { id: 'r5', agent: 'Email and texts', when: 'Oct 8, 1:01 PM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'PRO 0300100123 Freight Charges', type: 'New situation', stage: 'Learn', status: 'done',
@@ -264,7 +264,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
   { id: 'r6', agent: 'Email and texts', when: 'Oct 8, 9:00 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'PRO for pickup 9900456', type: 'PRO tracking request', stage: 'Shadow', status: 'fail',
     note: 'The PRO lookup timed out.', ref: 'Pickup 9900456', by: 'Operator', statusNote: 'The PRO lookup timed out',
-    ask: 'The Operator could not look up the PRO, so it made no prediction. Your team still needs to reply.', cta: 'Open in Inbox',
+    ask: 'The Operator could not look up the PRO, so it made no prediction. Your team still needs to reply.', cta: 'Open in Needs you',
     asked: 'The PRO number assigned to pickup 9900456.',
     did: 'Tried to look up the PRO in the Acme system. The lookup timed out twice.',
     msgs: [
@@ -297,7 +297,7 @@ export const ACTIVITY: ActivityRow[] = [...RUN_ROWS,
   { id: 'r8', agent: 'Email and texts', when: 'Oct 7, 11:37 AM', channel: 'Email', from: 'Alex Rivera', customer: 'Alex Rivera, Northwind Traders',
     about: 'Pickup', type: 'ETA or status request', stage: 'Review', status: 'fail',
     note: 'No draft reply was ready to send.', ref: 'None found', by: 'Operator', statusNote: 'No draft reply was ready to send',
-    ask: 'The email had no pickup number, so the Operator could not draft a reply. Someone needs to answer Alex.', cta: 'Open in Inbox',
+    ask: 'The email had no pickup number, so the Operator could not draft a reply. Someone needs to answer Alex.', cta: 'Open in Needs you',
     asked: 'An update on a pickup, with no pickup number.',
     did: 'Could not find which pickup Alex meant, so no reply was drafted.',
     msgs: [

@@ -213,7 +213,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
   return (
     <>
       <PageHeader
-        title="Inbox"
+        title="Needs you"
         description="Everything that needs a person. Nothing goes out until someone on your team says so."
         actions={
           <>

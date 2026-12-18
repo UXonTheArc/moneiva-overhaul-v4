@@ -131,10 +131,10 @@ export const MULTI_FLOWS: MultiFlow[] = [
       { id: "g2", when: "Test run, Dec 14, 12:00 PM", story: "Part 4 found 6 threads waiting for a BOL, then started part 5 six times. 4 BOLs saved, 2 follow-ups sent.", result: "Done",
         trail: [T(4, "Group threads waiting for a BOL", "Found 6 open threads.", "12:00 PM"), T(5, "Check one thread", "Ran 6 times. 4 BOLs saved to Acme, 2 follow-up emails sent.", "12:02 PM")],
         actions: [{ label: "View in Activity", href: "/activity?workflow=Grouping%20BOLs" }] },
-      { id: "g3", when: "Test run, Dec 14, 2:00 PM", story: "Part 4 found 2 threads. Part 5 couldn't read one attachment and sent it to Inbox.", result: "Waiting",
-        why: { title: "Waiting for a person", text: "Swift Lines replied with a scanned BOL that was too blurry to read. It's in Inbox so someone can enter the BOL number. The other thread finished." },
-        trail: [T(4, "Group threads waiting for a BOL", "Found 2 open threads.", "2:00 PM"), T(5, "Check one thread: Northwind Freight", "BOL saved to Acme.", "2:01 PM"), T(5, "Check one thread: Swift Lines", "Attachment too blurry to read. Sent to Inbox.", "waiting", "wait")],
-        actions: [{ label: "Open in Inbox", href: "/inbox" }, { label: "View in Activity", href: "/activity?workflow=Grouping%20BOLs&item=w5" }] },
+      { id: "g3", when: "Test run, Dec 14, 2:00 PM", story: "Part 4 found 2 threads. Part 5 couldn't read one attachment and sent it to Needs you.", result: "Waiting",
+        why: { title: "Waiting for a person", text: "Swift Lines replied with a scanned BOL that was too blurry to read. It's in Needs you so someone can enter the BOL number. The other thread finished." },
+        trail: [T(4, "Group threads waiting for a BOL", "Found 2 open threads.", "2:00 PM"), T(5, "Check one thread: Northwind Freight", "BOL saved to Acme.", "2:01 PM"), T(5, "Check one thread: Swift Lines", "Attachment too blurry to read. Sent to Needs you.", "waiting", "wait")],
+        actions: [{ label: "Open in Needs you", href: "/inbox" }, { label: "View in Activity", href: "/activity?workflow=Grouping%20BOLs&item=w5" }] },
     ],
   },
   {
@@ -166,7 +166,7 @@ export const MULTI_FLOWS: MultiFlow[] = [
       { id: "damage", n: 4, name: "Damage report follow-up", does: "Calls the site, then tells claims or the customer", start: { kind: "called", by: "classify", text: "Called by 1" }, agents: ["Email and texts", "OS&D check calls"], steps: ["Started by part 1", "Find the PRO and the site", "OS&D check calls phones the site", "Tell claims or the customer"], last: "Couldn't finish, 7:10 AM", branch: "Damage report", href: "/workflows/damage-report" },
       { id: "pickup", n: 5, name: "Book a pickup", does: "Books the pickup in Acme and sends the number", start: { kind: "called", by: "classify", text: "Called by 1" }, agents: ["Email and texts"], steps: ["Started by part 1", "Book the pickup in Acme", "Reply with the pickup number"], last: "1 hour ago", branch: "Pickup request" },
       { id: "billing", n: 6, name: "Route to billing", does: "Forwards invoice questions to the billing team", start: { kind: "called", by: "classify", text: "Called by 1" }, agents: [], steps: ["Started by part 1", "Forward to billing@example.test"], last: "3 hours ago", branch: "Invoice question" },
-      { id: "other", n: 7, name: "Send to Inbox", does: "Anything it can't place waits for a person", start: { kind: "called", by: "classify", text: "Called by 1" }, agents: [], steps: ["Started by part 1", "Put it in Inbox for a person"], last: "25 min ago", branch: "Anything else" },
+      { id: "other", n: 7, name: "Send to Needs you", does: "Anything it can't place waits for a person", start: { kind: "called", by: "classify", text: "Called by 1" }, agents: [], steps: ["Started by part 1", "Put it in Needs you for a person"], last: "25 min ago", branch: "Anything else" },
     ],
     turnOnOrder: ["classify"],
     today: [

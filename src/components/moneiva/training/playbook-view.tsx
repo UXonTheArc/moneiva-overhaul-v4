@@ -138,7 +138,7 @@ export function PlaybookView({
               flag: "",
               matched: 0,
               of: 0,
-              line: to === "Review" ? "Just moved. Its replies now wait for approval in Inbox." : "Just moved here.",
+              line: to === "Review" ? "Just moved. Its replies now wait for approval in Needs you." : "Just moved here.",
             }
           : t
       )
@@ -445,7 +445,7 @@ function TypeDetail({
           </span>
           <div>
             <Button size="sm" asChild>
-              <Link href={inboxItem ? `/inbox?item=${inboxItem}` : "/inbox"}>Name it in Inbox</Link>
+              <Link href={inboxItem ? `/inbox?item=${inboxItem}` : "/inbox"}>Name it in Needs you</Link>
             </Button>
           </div>
         </div>
@@ -502,7 +502,7 @@ function RulesThatApply({ t, rules, onAdd }: { t: RequestType; rules: Rule[]; on
       ))}
       {list.length === 0 ? (
         <span className="text-[13px] text-muted-foreground">
-          No rules for this situation yet. Rules you save from a correction in Inbox show up here.
+          No rules for this situation yet. Rules you save from a correction in Needs you show up here.
         </span>
       ) : null}
     </Card>
@@ -705,7 +705,7 @@ function RulesTab({
         </Button>
       </div>
       <span className="text-[13px] text-muted-foreground">
-        Rules tell the Operator what to do, or never do, for a situation. When someone corrects a reply in Inbox and saves it as
+        Rules tell the Operator what to do, or never do, for a situation. When someone corrects a reply in Needs you and saves it as
         a rule, it shows up here.
       </span>
       <Card className="gap-0 overflow-hidden py-0">

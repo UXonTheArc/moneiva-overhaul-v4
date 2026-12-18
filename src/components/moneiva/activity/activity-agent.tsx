@@ -35,7 +35,7 @@ function pathFor(r: ActivityRow, kinds: string[]): { mark: Mark; note?: string }
     if (r.status === "needs") {
       const stop = approvalAt >= 0 ? approvalAt : actionAt
       if (i < stop) return { mark: "ok", note: k === "Check" ? `No. ${r.type} is at ${r.stage}` : undefined }
-      if (i === stop) return { mark: "wait", note: "Waiting here for a person, in Inbox" }
+      if (i === stop) return { mark: "wait", note: "Waiting here for a person, in Needs you" }
       return { mark: "none" }
     }
     // done
