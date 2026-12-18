@@ -14,6 +14,9 @@ import {
   Plus,
   Search,
   Sparkles,
+  Workflow,
+  AlertTriangle,
+  ArrowRight,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/moneiva/page-header";
@@ -72,6 +75,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "reply", label: "Replies" },
   { id: "call", label: "Calls" },
   { id: "new", label: "New situations" },
+  { id: "run", label: "Workflows" },
 ];
 
 const DONE: Record<DoneKind, { label: string; text: string; ok: boolean }> = {
@@ -127,6 +131,11 @@ const SUBS: Record<InboxKind, { id: Sub; label: string }[]> = {
   new: [
     { id: "main", label: "Details" },
     { id: "thread", label: "Example emails" },
+  ],
+  run: [
+    { id: "main", label: "What went wrong" },
+    { id: "thread", label: "The email" },
+    { id: "checks", label: "Steps" },
   ],
 };
 
@@ -319,6 +328,9 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                       {cur.kind === "call" ? (
                         <Phone className="size-3.5" aria-label="Inbound call" />
                       ) : null}
+                      {cur.kind === "run" ? (
+                        <Workflow className="size-3.5" aria-label="Workflow" />
+                      ) : null}
                       {cur.addr}
                     </span>
                   </span>
@@ -332,6 +344,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                 </div>
               ) : null}
 
+              {cur.kind !== "run" ? (
               <Popover open={typeMenu} onOpenChange={setTypeMenu}>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="w-24 text-xs font-medium text-muted-foreground">
@@ -392,6 +405,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                   }}
                 />
               </Popover>
+              ) : null}
             </div>
 
             {doneNow ? (
@@ -457,6 +471,9 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                   done={!!doneNow}
                 />
               ) : null}
+              {sub === "main" && cur.kind === "run" ? (
+                <RunMain key={cur.id} item={cur} />
+              ) : null}
               {sub === "thread" ? <Thread item={cur} /> : null}
               {sub === "checks" && cur.kind !== "new" ? (
                 <Checks checks={cur.checks} />
@@ -512,6 +529,27 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                       </DangerButton>
                     </>
                   ) : null}
+                  {cur.kind === "run" ? (
+                    <>
+                      <Button asChild>
+                        <Link href={cur.fixHref}>
+                          Fix the agent
+                          <ArrowRight />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          toast("Fix the agent first. Its number still can't place calls.")
+                        }
+                      >
+                        Run it again
+                      </Button>
+                      <Button variant="outline" onClick={() => finish("done")}>
+                        Mark as done
+                      </Button>
+                    </>
+                  ) : null}
                   {cur.kind === "new" ? (
                     <>
                       <Button onClick={() => finish("named")}>
@@ -529,7 +567,12 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
                     </>
                   ) : null}
                 </div>
-                {cur.kind !== "new" ? (
+                {cur.kind === "run" ? (
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link href={cur.runHref}>See the run</Link>
+                  </Button>
+                ) : null}
+                {cur.kind !== "new" && cur.kind !== "run" ? (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -574,7 +617,7 @@ export function InboxView({ initial }: { initial: InboxInitial }) {
           }}
         />
       ) : null}
-      {cur && cur.kind !== "new" ? (
+      {cur && cur.kind !== "new" && cur.kind !== "run" ? (
         <RuleDialog
           key={`rule-${cur.id}`}
           open={dialog === "rule"}
@@ -662,6 +705,12 @@ function ListRow({
               aria-label="Inbound call"
             />
           ) : null}
+          {i.kind === "run" ? (
+            <Workflow
+              className="size-3.5 text-muted-foreground"
+              aria-label="Workflow"
+            />
+          ) : null}
           {i.subject}
         </span>
       ) : null}
@@ -669,6 +718,8 @@ function ListRow({
       <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
         {i.kind === "new" ? (
           <ToneBadge tone="amber">New situation</ToneBadge>
+        ) : i.kind === "run" ? (
+          <ToneBadge tone="red">Couldn&apos;t finish</ToneBadge>
         ) : (
           <ToneBadge tone="muted">
             {i.kind === "reply" ? "Reply to approve" : "Call to return"}
@@ -955,6 +1006,29 @@ function ReplyMain({
           </span>
         ) : null}
       </div>
+    </>
+  );
+}
+
+function RunMain({ item }: { item: Extract<InboxItem, { kind: "run" }> }) {
+  return (
+    <>
+      <Field label="What happened">
+        <Quote>{item.asked}</Quote>
+      </Field>
+      <div className="flex gap-3 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3.5 dark:border-red-900 dark:bg-red-950">
+        <AlertTriangle className="mt-0.5 size-4 flex-none text-red-700 dark:text-red-300" />
+        <div className="flex flex-col gap-1">
+          <span className="font-medium text-red-800 dark:text-red-200">Why it couldn&apos;t finish</span>
+          <span>{item.why}</span>
+        </div>
+      </div>
+      <Field label="How to fix it">
+        <div className="flex flex-col gap-1.5 rounded-[10px] border px-4.5 py-4">
+          <span className="font-medium">{item.fixTitle}</span>
+          <span>{item.fix}</span>
+        </div>
+      </Field>
     </>
   );
 }

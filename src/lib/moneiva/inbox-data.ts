@@ -2,7 +2,7 @@
 // Everything here is synthetic (example.test addresses, Acme Logistics, Contoso Retail, Fabrikam Foods, Northwind).
 import type { Stage } from "@/lib/moneiva/data"
 
-export type InboxKind = "reply" | "call" | "new"
+export type InboxKind = "reply" | "call" | "new" | "run"
 
 export type InboxEmail = {
   who: string
@@ -80,7 +80,33 @@ export type NewTypeItem = Base & {
   similar?: string
 }
 
-export type InboxItem = ReplyItem | CallItem | NewTypeItem
+/** A workflow run that couldn't finish. It waits here until someone fixes the cause. */
+export type RunItem = Base & {
+  kind: "run"
+  /** The workflow's name. */
+  from: string
+  /** Where in the workflow it stopped. */
+  company: string
+  /** The agent that couldn't do its step. */
+  addr: string
+  subject: string
+  when: string
+  wait: string
+  type: string | null
+  guess?: string
+  asked: string
+  why: string
+  fixTitle: string
+  fix: string
+  fixHref: string
+  runHref: string
+  ruleType: string
+  ruleWhen: string
+  ruleThen: string
+  checks: InboxCheck[]
+}
+
+export type InboxItem = ReplyItem | CallItem | NewTypeItem | RunItem
 
 /** The situations offered in the Inbox "Choose" menu, grouped by stage. */
 export const INBOX_TYPES: { stage: Stage; name: string }[] = [
@@ -315,6 +341,37 @@ export const inboxItems: InboxItem[] = [
       { title: "Took the call", detail: "Oct 12, 3:40 PM. 1 minute 18 seconds." },
       { title: "Found pickup 9800777 in Acme", detail: "Scheduled for Thursday, Oct 16." },
       { title: "Could not change the pickup", detail: "The phone line is not allowed to move pickups, so it promised a call back." },
+    ],
+  },
+  {
+    id: "w1",
+    kind: "run",
+    title: "Damage report on PRO 0300100456",
+    from: "Email classification",
+    company: "Part 4, Damage report follow-up",
+    addr: "OS&D check calls",
+    subject: "Damage report on PRO 0300100456",
+    when: "Today, 7:10 AM",
+    wait: "3 hours",
+    line: "OS&D check calls couldn't place the call",
+    type: null,
+    asked: "Morgan Diaz at Fabrikam Foods reported 1 crushed pallet on PRO 0300100456. The workflow sorted it as a damage report and asked OS&D check calls to confirm with Dock 4.",
+    why: "OS&D check calls couldn't place the call. Its number (555) 010-0199 can no longer place calls. Nobody has been told about the damage yet.",
+    fixTitle: "Pick another number for OS&D check calls",
+    fix: "Open the agent, choose a working number in Profile, then run this again. Claims and the customer hear back once the call is made.",
+    fixHref: "/agents/osd",
+    runHref: "/workflows/email-classification?tab=runs",
+    ruleType: "Damage report",
+    ruleWhen: "",
+    ruleThen: "",
+    emails: [
+      { who: "Morgan Diaz", addr: "morgan@example.test", to: "service@example.test", time: "Today, 7:09 AM", subject: "Crushed pallet on PRO 0300100456", body: "One pallet on PRO 0300100456 arrived crushed. Photos attached." },
+    ],
+    checks: [
+      { title: "Part 1: Classify new email", detail: "Sorted as a damage report. 7:10 AM." },
+      { title: "Part 4: Damage report follow-up", detail: "Found PRO 0300100456, delivered Oct 10 to Fabrikam Foods, Dock 4." },
+      { title: "OS&D check calls couldn't place the call", detail: "The number (555) 010-0199 can no longer place calls." },
+      { title: "Skipped: tell claims or the customer", detail: "Waits until the call is made." },
     ],
   },
   {

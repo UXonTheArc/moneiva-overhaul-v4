@@ -18,7 +18,7 @@ const NEEDS = [
   { n: 4, label: "replies to approve" },
   { n: 1, label: "call to return" },
   { n: 3, label: "new situations to name" },
-  { n: 1, label: "workflow that couldn't finish", href: "/workflows/damage-report" },
+  { n: 1, label: "workflow that couldn't finish", href: "/inbox?filter=run&item=w1" },
 ]
 
 type Goal = { name: string; now: string; target: string; pct: number; on: boolean; trend: string; source: string; href: string }

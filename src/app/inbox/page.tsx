@@ -4,7 +4,7 @@ import { InboxView, type DoneKind, type Filter, type InboxInitial, type Sub } fr
 import { Page } from "@/components/moneiva/page-header"
 import { DONT_SEND_REASONS, inboxItemById } from "@/lib/moneiva/inbox-data"
 
-const FILTERS: Filter[] = ["all", "reply", "call", "new"]
+const FILTERS: Filter[] = ["all", "reply", "call", "new", "run"]
 const SUBS: Sub[] = ["main", "thread", "checks"]
 const DONE_KINDS: DoneKind[] = ["sent", "edited", "notsent", "called", "done", "nocall", "named", "merged", "ignored"]
 
@@ -16,7 +16,7 @@ function one(v: string | string[] | undefined) {
  * Inbox. Deep links:
  *   ?item=r1|r2|r3|r4|c1|n1|n2|n3   select an item (default r2)
  *   ?view=thread|checks             open the Email thread / Transcript / Example emails, or What it checked tab
- *   ?filter=reply|call|new          filter the list
+ *   ?filter=reply|call|new|run         filter the list
  *   ?menu=type                      open the situation menu
  *   ?edit=1                         Edit, then send
  *   ?dialog=dont|rule               Don't send, or Make this a rule
@@ -45,7 +45,7 @@ async function InboxContent({ searchParams }: { searchParams: PageProps<"/inbox"
     filter: filter !== "all" && item.kind !== filter ? "all" : filter,
     sel: item.id,
     sub: item.kind === "new" && sub === "checks" ? "main" : sub,
-    dialog: (dialog === "rule" && item.kind !== "new") || (dialog === "dont" && item.kind === "reply") ? dialog : null,
+    dialog: (dialog === "rule" && item.kind !== "new" && item.kind !== "run") || (dialog === "dont" && item.kind === "reply") ? dialog : null,
     editing: one(sp.edit) === "1" && item.kind === "reply",
     typeMenu: one(sp.menu) === "type",
     done: doneKind ? { [item.id]: doneKind } : {},
