@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -102,6 +103,7 @@ export function MultiPartWorkflow({
   const [adding, setAdding] = useState(false);
   const [tab, setTab] = useState(startTab === "runs" ? "runs" : "canvas");
   const [runId, setRunId] = useState<string | null>(null);
+  const router = useRouter();
 
   const [live, setLive] = useState(s.status === "live");
   const [oldLive, setOldLive] = useState(s.replaces?.status === "live");
@@ -363,8 +365,8 @@ export function MultiPartWorkflow({
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
               <Pencil className="size-4 flex-none" />
               <span className="min-w-0 flex-1">
-                <b className="font-medium">Editing.</b> Click a part to change
-                its name, its start or its steps. Add a part for work that runs
+                <b className="font-medium">Editing.</b> Click a part to open its own
+                canvas and edit it there, one part at a time. Add a part for work that runs
                 on its own schedule or once for each item another part finds.
               </span>
               <Button
@@ -436,7 +438,11 @@ export function MultiPartWorkflow({
                     editing={editing}
                     fresh={fresh === p.id}
                     active={open === p.id}
-                    onOpen={() => setOpen(p.id)}
+                    onOpen={() =>
+                      editing && s.parts.some((x) => x.id === p.id)
+                        ? router.push(`/workflows/${s.id}/parts/${p.id}?edit=1`)
+                        : setOpen(p.id)
+                    }
                   />
                 );
                 const seen = new Set<string>();
@@ -572,7 +578,7 @@ export function MultiPartWorkflow({
                       ? s.replaces
                         ? "If something goes wrong, Roll back (top right) stops each lane and puts the old workflow back."
                         : "If something goes wrong, Roll back (top right) stops it. Runs already started finish."
-                      : `Turn on (top right) does these ${onSteps.length} steps for you, in this order. The other parts have no start of their own; they run when another part starts them.`}
+                      : `Turn on (top right) does ${onSteps.length === 1 ? "this step" : `these ${onSteps.length} steps`} for you${onSteps.length === 1 ? "" : ", in this order"}. The other parts have no start of their own; they run when another part starts them.`}
                   </span>
                 </div>
               </div>
@@ -646,10 +652,10 @@ export function MultiPartWorkflow({
               />
             ) : (
               <ViewPart
+                flowId={s.id}
                 p={openPart}
                 parts={parts}
                 name={s.name}
-                onEdit={() => setEditing(true)}
               />
             )
           ) : null}
@@ -863,15 +869,15 @@ function StepsList({ steps }: { steps: string[] }) {
 }
 
 function ViewPart({
+  flowId,
   p,
   parts,
   name,
-  onEdit,
 }: {
+  flowId: string;
   p: Part;
   parts: Part[];
   name: string;
-  onEdit: () => void;
 }) {
   const byId = (id: string) => parts.find((x) => x.id === id);
   const caller = p.start.kind === "called" ? byId(p.start.by) : null;
@@ -947,14 +953,14 @@ function ViewPart({
         <Row label="Last run">{p.last}</Row>
       </div>
       <SheetFooter className="flex-row border-t p-5">
-        <Button size="sm" onClick={onEdit}>
-          <Pencil /> Edit this part
+        <Button size="sm" asChild>
+          <Link href={`/workflows/${flowId}/parts/${p.id}`}>Open its canvas</Link>
         </Button>
-        {p.href ? (
-          <Button size="sm" variant="outline" asChild>
-            <Link href={p.href}>Open its full canvas</Link>
-          </Button>
-        ) : null}
+        <Button size="sm" variant="outline" asChild>
+          <Link href={`/workflows/${flowId}/parts/${p.id}?edit=1`}>
+            <Pencil /> Edit this part
+          </Link>
+        </Button>
       </SheetFooter>
     </>
   );

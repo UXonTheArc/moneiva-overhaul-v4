@@ -48,7 +48,6 @@ import { FACT_COUNT, KNOWS, LEARN_INBOX_ITEM } from "@/lib/moneiva/playbook-data
 import { RuleDialog, type NewRule } from "./dialogs"
 import { StageMeter } from "./stage-meter"
 import { SituationSummary, activityFor } from "./situation-summary"
-import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
 
 export type PlaybookTab = "types" | "rules"
 type StageFilter = "All" | Stage
@@ -101,8 +100,7 @@ export function PlaybookView({
   // Details shows one situation at a time; Summaries shows the latest question, steps and result for every situation.
   const [view, setView] = useState<"details" | "summaries">(initialView)
   // Simple view always shows the recaps: the clearest way to explain each situation.
-  const simple = useViewMode() === "simple"
-  const shownView = simple ? "summaries" : view
+  const shownView = view
 
   const sync = (t: PlaybookTab, s: StageFilter, n: string | null) => {
     window.history.replaceState(null, "", buildUrl(t, s, n))
@@ -207,7 +205,7 @@ export function PlaybookView({
               )
             })}
           </div>
-          <div role="group" aria-label="View" className={cn("inline-flex rounded-lg bg-muted p-[3px]", simple && "hidden")}>
+          <div role="group" aria-label="View" className="inline-flex rounded-lg bg-muted p-[3px]">
             {(["details", "summaries"] as const).map((v) => (
               <button
                 key={v}
@@ -242,7 +240,6 @@ export function PlaybookView({
                   t={t}
                   compact
                   onOpen={() => {
-                    if (simple) setViewMode("deep")
                     setView("details")
                     pickType(t.name)
                   }}

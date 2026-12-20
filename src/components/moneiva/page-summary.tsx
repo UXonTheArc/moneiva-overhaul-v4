@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { ArrowRight, Sparkles } from "lucide-react"
+import { ArrowDown, Sparkles } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
@@ -89,14 +89,15 @@ export function PageSummary() {
         ))}
       </ol>
 
-      <button
-        type="button"
-        onClick={() => setViewMode("deep")}
-        className="inline-flex items-center gap-1.5 self-start px-1 text-[15px] font-medium text-[#2f6fd0] hover:underline"
-      >
-        {s.deep} Show the full page
-        <ArrowRight className="size-4" />
-      </button>
+      {/* The real page follows, so the explanation always sits on top of what it explains. */}
+      <div className="flex items-center gap-3 pt-2 text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <ArrowDown className="size-4 text-[#2f6fd0]" />
+        The page itself
+        <span className="h-px flex-1 bg-black/10 dark:bg-white/15" />
+        <button type="button" onClick={() => setViewMode("deep")} className="font-medium tracking-normal normal-case text-[#2f6fd0] hover:underline">
+          Hide explanation
+        </button>
+      </div>
     </section>
   )
 }

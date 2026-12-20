@@ -37,6 +37,8 @@ export type MultiFlow = {
   turnOnOrder: string[]
   today: { n: string; label: string }[]
   runs: FlowRun[]
+  /** Built by "Describe it" (AI). Not in the Workflows list until someone creates it. */
+  hidden?: boolean
 }
 
 /** One step of a run: which part did what, and how it ended. */
@@ -187,6 +189,54 @@ export const MULTI_FLOWS: MultiFlow[] = [
         actions: [{ label: "Fix the agent", href: "/agents/osd" }, { label: "Run it again", href: "#rerun" }, { label: "View in Activity", href: "/activity?workflow=Email%20classification&item=w3" }] },
     ],
   },
+  {
+    id: "missed-pickup-recovery",
+    hidden: true,
+    name: "Missed pickup recovery",
+    desc: "Built with AI from: \"When a pickup is missed, call the carrier to rebook it, and tell the customer the new time. If the carrier doesn't answer in 2 hours, send it to Needs you.\"",
+    status: "off",
+    parts: [
+      {
+        id: "find-missed",
+        n: 1,
+        name: "Find missed pickups",
+        does: "Checks Acme for loads whose pickup window passed with no pickup",
+        start: { kind: "schedule", text: "Every 30 minutes, 6 AM to 8 PM" },
+        calls: [{ id: "rebook", how: "once per missed pickup" }],
+        agents: [],
+        steps: ["Every 30 minutes, 6 AM to 8 PM", "Find loads in Acme past their pickup window with no pickup", "Skip loads already being rebooked", "Start part 2 once for each missed pickup"],
+        last: "Not running yet",
+      },
+      {
+        id: "rebook",
+        n: 2,
+        name: "Rebook with the carrier",
+        does: "Calls the carrier for a new pickup time and saves it in Acme",
+        start: { kind: "called", by: "find-missed", text: "Called by 1" },
+        calls: [{ id: "tell-customer", how: "when a new time is booked" }],
+        agents: ["Carrier check calls"],
+        steps: ["Started by part 1, with one load", "Carrier check calls phones the carrier for a new pickup time", "Save the new time on the load in Acme", "If no answer in 2 hours, put it in Needs you", "Start part 3 with the new time"],
+        last: "Not running yet",
+      },
+      {
+        id: "tell-customer",
+        n: 3,
+        name: "Tell the customer",
+        does: "Emails the customer the new pickup time",
+        start: { kind: "called", by: "rebook", text: "Called by 2" },
+        agents: ["Email and texts"],
+        steps: ["Started by part 2, with the new time", "Email and texts writes to the customer's contact", "Log it on the load in Acme"],
+        last: "Not running yet",
+      },
+    ],
+    turnOnOrder: ["find-missed"],
+    today: [
+      { n: "0", label: "missed pickups found today" },
+      { n: "1", label: "schedule to turn on" },
+      { n: "3", label: "parts, built with AI" },
+    ],
+    runs: [],
+  },
 ]
 
 export const multiFlowById = (id: string) => MULTI_FLOWS.find((s) => s.id === id)
@@ -196,7 +246,7 @@ export const agentsIn = (s: MultiFlow) => [...new Set(s.parts.flatMap((p) => p.a
 
 /** Multi-part workflows and parts an agent works in, for the agent's "Where it works" tab. */
 export const whereAgentWorks = (agentName: string) =>
-  MULTI_FLOWS.map((s) => ({ flow: s, parts: s.parts.filter((p) => p.agents.includes(agentName)) })).filter((x) => x.parts.length)
+  MULTI_FLOWS.filter((s) => !s.hidden).map((s) => ({ flow: s, parts: s.parts.filter((p) => p.agents.includes(agentName)) })).filter((x) => x.parts.length)
 
 export const activityForAgent = (agent: string, situation?: string, workflow?: string) =>
   `/activity?agent=${encodeURIComponent(agent)}${situation ? `&type=${encodeURIComponent(situation)}` : ""}${workflow ? `&workflow=${encodeURIComponent(workflow)}` : ""}`

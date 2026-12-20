@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, Check, FileText, Loader, Power } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, FileText, ListChecks, Loader, Power, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -87,7 +87,11 @@ export function CreateAgentDialog({
 }
 
 function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: CreatedAgent) => void }) {
-  const [step, setStep] = useState(0) // 0..4 form, 5 making, 6 done
+  // -3 choose how, -2 describe it, -1 AI building, 7 AI result; 0..4 step by step; 5 making; 6 done
+  const [step, setStep] = useState(-3)
+  const [ask, setAsk] = useState("")
+  const [change, setChange] = useState("")
+  const [thought, setThought] = useState(0)
   const [kind, setKind] = useState<AgentKind>("outbound")
   const [tpl, setTpl] = useState<Template>(TEMPLATES.outbound[0])
   const [name, setName] = useState(TEMPLATES.outbound[0].name)
@@ -149,6 +153,201 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
   }
 
   const ready = step !== 2 || name.trim().length > 0
+
+  // Build with AI: read what they asked for, fill in every field, and show the result to check before creating.
+  const AI_STEPS = ["Reading what you asked for", "Picking the channel and a number", "Writing who it is and its job", "Deciding how it starts", "Drawing its canvas"]
+  const buildWithAi = () => {
+    const t = ask.toLowerCase()
+    const k: AgentKind = /answer|incoming|inbound|after.?hours/.test(t) ? "inbound" : /call|phone|ring/.test(t) ? "outbound" : /file|folder|pdf|document|rate con/.test(t) ? "files" : "email"
+    const tpl = /appointment|book/.test(t) ? TEMPLATES.outbound[0] : /pod|proof of delivery/.test(t) ? TEMPLATES.email[0] : /invoice|billing/.test(t) ? TEMPLATES.email[1] : /eta|late/.test(t) ? TEMPLATES.outbound[1] : TEMPLATES[k][0]
+    const kk = (Object.keys(TEMPLATES) as AgentKind[]).find((x) => TEMPLATES[x].includes(tpl)) ?? k
+    setKind(kk)
+    setAddress(ADDRESS[kk][0])
+    setTpl(tpl)
+    setName(tpl.name)
+    const first = ask.trim().split(/(?<=[.!?])\s/)[0].replace(/[.!?]$/, "")
+    setJob({ who: tpl.who, goal: first ? first.charAt(0).toUpperCase() + first.slice(1) + "." : tpl.goal, may: tpl.may, mayNot: tpl.mayNot })
+    setStart(/every|daily|morning|schedule|each day|weekday/.test(t) ? "schedule" : tpl.start)
+    if (tpl.schedule) setSchedule(tpl.schedule)
+    if (/every day|daily|morning/.test(t)) setSchedule("Daily at 8 AM")
+    setStep(-1)
+    setThought(0)
+    AI_STEPS.forEach((_, i) => timers.current.push(setTimeout(() => setThought(i + 1), 600 * (i + 1))))
+    timers.current.push(setTimeout(() => setStep(7), 600 * AI_STEPS.length + 400))
+  }
+  const askForChange = () => {
+    const t = change.toLowerCase()
+    if (!t.trim()) return
+    if (/never|don't|do not|must not/.test(t)) setJob((j) => ({ ...j, mayNot: `${j.mayNot} ${change.trim().replace(/^./, (c) => c.toUpperCase())}`.trim() }))
+    else if (/name/.test(t)) setName(change.replace(/.*name (it )?/i, "").replace(/^./, (c) => c.toUpperCase()))
+    else if (/friend|polite|formal|tone|firm/.test(t)) setJob((j) => ({ ...j, who: `${j.who.replace(/\.$/, "")}, ${change.trim().toLowerCase()}.` }))
+    else if (/every|daily|hour|schedule|morning/.test(t)) {
+      setStart("schedule")
+      setSchedule(/hour/.test(t) ? SCHEDULES[2] : /15/.test(t) ? SCHEDULES[3] : SCHEDULES[1])
+    } else setJob((j) => ({ ...j, may: `${j.may} ${change.trim().replace(/^./, (c) => c.toUpperCase())}`.trim() }))
+    setChange("")
+  }
+
+  if (step === -3)
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Create a task agent</DialogTitle>
+          <DialogDescription>Describe what you need and AI builds the whole agent, or set it up yourself step by step. Either way, you check it before it&apos;s made.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <button type="button" onClick={() => setStep(-2)} className="flex flex-col gap-1.5 rounded-[10px] border border-blue-300 bg-blue-50/60 p-4 text-left text-sm hover:bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40">
+            <span className="grid size-8 place-items-center rounded-lg bg-blue-600 text-white">
+              <Sparkles className="size-4" />
+            </span>
+            <span className="font-medium">Build it with AI</span>
+            <span className="text-xs leading-snug text-muted-foreground">Say what it should do, in your own words. AI picks the channel, writes its job and draws its canvas.</span>
+            <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Recommended</span>
+          </button>
+          <button type="button" onClick={() => setStep(0)} className="flex flex-col gap-1.5 rounded-[10px] border bg-card p-4 text-left text-sm hover:bg-accent/50">
+            <span className="grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+              <ListChecks className="size-4" />
+            </span>
+            <span className="font-medium">Set it up step by step</span>
+            <span className="text-xs leading-snug text-muted-foreground">Pick a channel and a template, then fill in its job and how it starts. Five short steps.</span>
+          </button>
+        </div>
+        <div className="flex justify-start">
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+        </div>
+      </>
+    )
+
+  if (step === -2)
+    return (
+      <>
+        <DialogHeader>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+            <Sparkles className="size-3.5" /> Build it with AI
+          </span>
+          <DialogTitle>What should this agent do?</DialogTitle>
+          <DialogDescription>Write it like you&apos;d explain it to a new hire: who it talks to, what it needs to get, what it must never do, and when it should run.</DialogDescription>
+        </DialogHeader>
+        <Textarea
+          autoFocus
+          rows={5}
+          value={ask}
+          onChange={(e) => setAsk(e.target.value)}
+          placeholder="Call receivers the day before delivery to book a dock appointment. Offer the open times on the load. Never agree to fees. Run every weekday morning."
+        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-muted-foreground">Or start from one of these</span>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              "Call receivers the day before delivery to book a dock appointment. Never agree to fees. Run every weekday morning.",
+              "Email carriers every day for missing proofs of delivery, and attach the load details.",
+              "Answer the phone after hours, give load status, and take a message for the morning.",
+            ].map((x) => (
+              <button key={x} type="button" onClick={() => setAsk(x)} className="rounded-full border bg-card px-2.5 py-1 text-left text-xs hover:bg-muted">
+                {x.split(".")[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" onClick={() => setStep(-3)}>
+            <ArrowLeft /> Back
+          </Button>
+          <Button disabled={ask.trim().length < 12} onClick={buildWithAi}>
+            <Sparkles /> Build it
+          </Button>
+        </div>
+      </>
+    )
+
+  if (step === -1)
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Building your agent</DialogTitle>
+          <DialogDescription>AI is turning what you wrote into an agent. Nothing is created until you say so.</DialogDescription>
+        </DialogHeader>
+        <ul className="flex flex-col gap-3 py-2 text-sm">
+          {AI_STEPS.map((t, i) => (
+            <li key={t} className={cn("flex items-center gap-2.5", i > thought && "text-muted-foreground")}>
+              {i < thought ? <Check className="size-4 text-green-600" /> : i === thought ? <Loader className="size-4 animate-spin text-blue-600" /> : <span className="size-4 rounded-full border" />}
+              {t}
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+
+  if (step === 7) {
+    const kindLabel = KINDS.find((k) => k.kind === kind)?.label ?? kind
+    const rows: [string, string][] = [
+      ["Works", `${kindLabel} · ${address.replace(" (new number)", "")}`],
+      ["Who it is", job.who],
+      ["Its goal", job.goal],
+      ["It may", job.may],
+      ["It may never", job.mayNot],
+      ["Starts", startLine],
+    ]
+    return (
+      <>
+        <DialogHeader>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+            <Sparkles className="size-3.5" /> Built by AI from what you asked
+          </span>
+          <DialogTitle>{agentName}</DialogTitle>
+          <DialogDescription>Check it over. Ask for changes in your own words, or open the steps to edit any field.</DialogDescription>
+        </DialogHeader>
+        <dl className="flex max-h-[42vh] flex-col gap-2.5 overflow-y-auto rounded-lg border p-3 text-sm">
+          {rows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
+              <dt className="text-xs font-medium text-muted-foreground">{k}</dt>
+              <dd>{v || <span className="text-muted-foreground">Not set</span>}</dd>
+            </div>
+          ))}
+          <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3">
+            <dt className="text-xs font-medium text-muted-foreground">Its canvas</dt>
+            <dd>
+              <ol className="flex flex-col gap-1">
+                {canvas.map((c, i) => (
+                  <li key={i} className="flex items-center gap-2 text-[13px]">
+                    <span className="inline-grid size-[18px] flex-none place-items-center rounded-full text-[10px] font-semibold text-white" style={{ background: STEP_COLOR[c.kind] }}>
+                      {i + 1}
+                    </span>
+                    <span className="truncate">{c.title}</span>
+                  </li>
+                ))}
+              </ol>
+            </dd>
+          </div>
+        </dl>
+        <div className="flex gap-2">
+          <Input
+            aria-label="Ask for a change"
+            value={change}
+            onChange={(e) => setChange(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && askForChange()}
+            placeholder="Ask for a change, e.g. never promise a delivery time"
+          />
+          <Button variant="outline" onClick={askForChange} disabled={!change.trim()}>
+            Update
+          </Button>
+        </div>
+        <div className="flex flex-wrap justify-between gap-2">
+          <Button variant="ghost" onClick={() => setStep(-2)}>
+            <ArrowLeft /> Change what I asked
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setStep(2)}>
+              Edit step by step
+            </Button>
+            <Button onClick={create}>Create agent</Button>
+          </div>
+        </div>
+      </>
+    )
+  }
 
   if (step === 5)
     return (
@@ -341,8 +540,8 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
 
       <div className="flex justify-between gap-2">
         {step === 0 ? (
-          <Button variant="outline" onClick={onClose}>
-            Cancel
+          <Button variant="ghost" onClick={() => setStep(-3)}>
+            <ArrowLeft /> Back
           </Button>
         ) : (
           <Button variant="ghost" onClick={() => setStep((s) => s - 1)}>

@@ -53,9 +53,9 @@ export function setViewMode(next: ViewMode) {
   } else apply()
 }
 
-/** Only on the full page (Explain this page is off). */
+/** The real page always shows, also under an explanation, so people see what is being explained. */
 export function Deep({ children }: { children: ReactNode }) {
-  return useViewMode() === "deep" ? <>{children}</> : null
+  return <>{children}</>
 }
 
 /** Only while Explain this page is on. */

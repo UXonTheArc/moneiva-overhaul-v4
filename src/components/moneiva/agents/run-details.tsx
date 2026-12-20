@@ -50,6 +50,7 @@ export function RunsList({ runs, onOpen }: { runs: FlowRun[]; onOpen: (id: strin
           </span>
         </button>
       ) : null}
+      {runs.length === 0 ? <p className="px-5 py-8 text-center text-sm text-muted-foreground">No runs yet. Runs show here once you turn it on.</p> : null}
       <ul className="divide-y">
         {runs.map((r) => {
           const tone = toneOf(r)
