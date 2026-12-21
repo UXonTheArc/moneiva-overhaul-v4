@@ -59,6 +59,35 @@ const T = (part: number, title: string, detail: string, time: string, state: Run
 
 export const MULTI_FLOWS: MultiFlow[] = [
   {
+    id: "pickup-confirmations",
+    name: "Pickup confirmations",
+    desc: "Sorts every email to the pickups desk, then confirms, cancels or changes each pickup in Acme, and chases any not confirmed yet.",
+    status: "live",
+    parts: [
+      { id: "sort", n: 1, name: "Sort pickup emails", does: "Reads each email to the pickups desk and sends it to the right part", start: { kind: "event", text: "New email to pickups@example.test" }, calls: [{ id: "loads", how: "confirmations" }, { id: "cancel", how: "cancellations" }, { id: "change", how: "changes" }], agents: ["Email and texts"], steps: ["New email to pickups@", "Sort the pickup email", "Is it sure about the kind?", "Which kind of pickup email?"], last: "4 min ago" },
+      { id: "loads", n: 2, name: "Read the loads", does: "Pulls every load out of a confirmation email", start: { kind: "called", by: "sort", text: "Called by 1" }, calls: [{ id: "check", how: "once per load" }], agents: ["Email and texts"], steps: ["Started by part 1", "Pull the loads out", "Is the list empty?", "For each load", "Start part 3"], last: "4 min ago" },
+      { id: "check", n: 3, name: "Check one pickup", does: "Looks the pickup up in Acme and confirms it, or handles a cancel reason", start: { kind: "called", by: "loads", text: "Called by 2" }, agents: ["Email and texts", "Carrier check calls"], steps: ["Started by part 2", "Get the pickup", "Error?", "What's the status?", "Cancel reasons", "Confirm"], last: "4 min ago" },
+      { id: "cancel", n: 4, name: "Handle a cancellation", does: "Cancels the pickup in Acme, or stops a truck already on the way", start: { kind: "called", by: "sort", text: "Called by 1" }, agents: ["Email and texts", "Carrier check calls"], steps: ["Started by part 1", "Read it", "Get the pickup", "Already cancelled?", "Truck on the way?", "Cancel"], last: "38 min ago" },
+      { id: "change", n: 5, name: "Change a pickup", does: "Moves the date or window, asking dispatch when it's past cutoff", start: { kind: "called", by: "sort", text: "Called by 1" }, agents: ["Email and texts", "Carrier check calls"], steps: ["Started by part 1", "Read it", "Before cutoff?", "Save", "Ask dispatch"], last: "1 hour ago" },
+      { id: "chase", n: 6, name: "Chase unconfirmed pickups", does: "Calls shippers whose pickup is close and still not confirmed", start: { kind: "schedule", text: "Every hour, 7 AM to 5 PM" }, agents: ["Carrier check calls"], steps: ["Every hour", "Find pickups not confirmed", "For each", "Within 2 hours?", "Call the shipper", "Save"], last: "Couldn't finish, 11:00 AM" },
+    ],
+    turnOnOrder: ["sort", "chase"],
+    today: [
+      { n: "64", label: "pickup emails sorted today" },
+      { n: "41", label: "pickups confirmed" },
+      { n: "2", label: "starts: new email and every hour" },
+    ],
+    runs: [
+      { id: "p1", when: "Today, 11:42 AM", story: "Part 1 sorted a confirmation with 3 loads. Part 2 started part 3 three times. 3 pickups confirmed.", result: "Done",
+        trail: [T(1, "Sort pickup emails", "Confirmation from a shipper, 96% sure.", "11:42 AM"), T(2, "Read the loads", "Found 3 loads.", "11:42 AM"), T(3, "Check one pickup", "3 pickups booked, 3 confirmation emails sent.", "11:43 AM")],
+        actions: [{ label: "View in Activity", href: "/activity" }] },
+      { id: "p2", when: "Today, 11:00 AM", story: "Part 6 found 4 pickups not confirmed. One step has no setting yet, so it couldn't save what the shipper said.", result: "Couldn't finish",
+        why: { title: "A step needs a setting", text: "\"Save what they said\" in part 6 doesn't say what to save. Open part 6 and pick the field.", agent: "Carrier check calls" },
+        trail: [T(6, "Find pickups not confirmed", "4 pickups for today.", "11:00 AM"), T(6, "Call the shipper", "2 shippers said ready.", "11:06 AM"), T(6, "Save what they said", "No field picked.", "failed", "fail")],
+        actions: [{ label: "Open part 6", href: "/workflows/pickup-confirmations/parts/chase?edit=1" }, { label: "View in Activity", href: "/activity" }] },
+    ],
+  },
+  {
     id: "grouping-bols",
     name: "Grouping BOLs",
     desc: "Groups new loads into one email per carrier, then follows up on each thread until the BOL comes back.",

@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ExternalLink,
+  Info,
+  Maximize,
+  Minus,
   Bot,
   Check,
   Clock,
@@ -54,6 +59,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PartGraph, StepPanel, findNode, mapList, mapNode, newNode, pathTo, removeNode } from "@/components/moneiva/agents/flow-graph";
+import { countNodes, graphOf, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes";
 import {
   activityForAgent,
   type FlowRun,
@@ -103,16 +110,68 @@ export function MultiPartWorkflow({
   const [adding, setAdding] = useState(false);
   const [tab, setTab] = useState(startTab === "runs" ? "runs" : "canvas");
   const [runId, setRunId] = useState<string | null>(null);
-  const router = useRouter();
+  // The real steps of every part, collapsed by default so the whole workflow fits on screen.
+  const initialGraphs = () => Object.fromEntries(s.parts.map((p) => [p.id, graphOf(s.id, p, s.parts)]));
+  const [graphs, setGraphs] = useState<Record<string, FNode[]>>(initialGraphs);
+  const [expanded, setExpanded] = useState<string[]>(focus && s.parts.some((p) => p.id === focus) ? [focus] : []);
+  const [sel, setSel] = useState<{ part: string; node: string } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const pan = useRef<{ x: number; y: number; l: number; t: number } | null>(null);
+  const graphOfPart = (p: Part) => graphs[p.id] ?? graphOf(s.id, p, parts);
+  const toggle = (id: string) => {
+    const opening = !expanded.includes(id);
+    setExpanded((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+    // Bring the part's first step into view; big parts are wider than the screen.
+    if (opening)
+      requestAnimationFrame(() => {
+        const el = canvasRef.current;
+        const frame = el?.querySelector(`[data-part="${id}"]`);
+        const trig = frame?.querySelector("[data-trigger]");
+        if (!el || !frame || !trig) return;
+        const c = el.getBoundingClientRect();
+        const f = frame.getBoundingClientRect();
+        const t = trig.getBoundingClientRect();
+        el.scrollTo({
+          top: el.scrollTop + f.top - c.top - 16,
+          left: el.scrollLeft + t.left + t.width / 2 - (c.left + c.width / 2),
+          behavior: "smooth",
+        });
+      });
+  };
+  const setGraph = (pid: string, fn: (g: FNode[]) => FNode[]) => {
+    setGraphs((g) => ({ ...g, [pid]: fn(g[pid] ?? []) }));
+    setDirty(true);
+  };
+  const insertStep = (pid: string, list: string, index: number, type: NodeType) => {
+    const g = graphs[pid] ?? [];
+    let current: FNode[] = [];
+    mapList(g, list, (l) => ((current = l), l));
+    const rest = current.slice(index);
+    const { node, keepRest } = newNode(type, rest, pid);
+    setGraph(pid, (gg) => mapList(gg, list, (l) => (keepRest ? [...l.slice(0, index), node, ...l.slice(index)] : [...l.slice(0, index), node])));
+    setSel({ part: pid, node: node.id });
+  };
+  const fit = () => {
+    const el = canvasRef.current;
+    const inner = innerRef.current;
+    if (!el || !inner) return;
+    const w = inner.scrollWidth / zoom;
+    const h = inner.scrollHeight / zoom;
+    setZoom(Math.max(0.3, Math.min(1, (el.clientWidth - 40) / w, (el.clientHeight - 40) / h)));
+  };
+  const selPart = sel ? parts.find((p) => p.id === sel.part) : undefined;
+  const selNode = sel && selPart ? findNode(graphOfPart(selPart), sel.node) : undefined;
+  const totalSteps = parts.reduce((t, p) => t + countNodes(graphOfPart(p)), 0);
 
   const [live, setLive] = useState(s.status === "live");
   const [oldLive, setOldLive] = useState(s.replaces?.status === "live");
   const [phase, setPhase] = useState<Phase>("idle");
   const [doneSteps, setDoneSteps] = useState(0);
   const [steps, setSteps] = useState<Step[]>([]);
-  const [open, setOpen] = useState<string | null>(
-    focus && s.parts.some((p) => p.id === focus) ? focus : null,
-  );
+  // A linked part opens expanded on the canvas (see `expanded`), not in a sheet.
+  const [open, setOpen] = useState<string | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -365,9 +424,9 @@ export function MultiPartWorkflow({
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
               <Pencil className="size-4 flex-none" />
               <span className="min-w-0 flex-1">
-                <b className="font-medium">Editing.</b> Click a part to open its own
-                canvas and edit it there, one part at a time. Add a part for work that runs
-                on its own schedule or once for each item another part finds.
+                <b className="font-medium">Editing.</b> Expand a part to see its steps, then
+                click any step to change it. Use + between steps to add one. Add a part for
+                work that runs on its own schedule or once for each item another part finds.
               </span>
               <Button
                 size="sm"
@@ -375,6 +434,8 @@ export function MultiPartWorkflow({
                 onClick={() => {
                   setParts(s.parts);
                   setOrder(s.turnOnOrder);
+                  setGraphs(initialGraphs());
+                  setSel(null);
                   setDirty(false);
                   setEditing(false);
                   setFresh(null);
@@ -401,22 +462,67 @@ export function MultiPartWorkflow({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[13px] text-muted-foreground">
-              {parts.length} parts in {lanes} {lanes === 1 ? "lane" : "lanes"}.
+              {parts.length} parts, {totalSteps} steps, in {lanes} {lanes === 1 ? "lane" : "lanes"}.
               Each lane starts on its own; the parts after it only run when
               they&apos;re started.
             </span>
-            <Legend />
+            <div className="flex items-center gap-2" data-tour-id="canvas-tools">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (expanded.length === parts.length) {
+                    setExpanded([]);
+                    setZoom(1);
+                  } else {
+                    setExpanded(parts.map((p) => p.id));
+                    // Show the whole thing on screen once it has grown.
+                    requestAnimationFrame(() => requestAnimationFrame(fit));
+                  }
+                }}
+              >
+                {expanded.length === parts.length ? <><ChevronsDownUp /> Collapse all</> : <><ChevronsUpDown /> Expand all</>}
+              </Button>
+              <div className="flex items-center rounded-md border">
+                <Button size="icon" variant="ghost" className="size-8" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.3, +(z - 0.1).toFixed(2)))}>
+                  <Minus />
+                </Button>
+                <span className="w-11 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+                <Button size="icon" variant="ghost" className="size-8" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(2)))}>
+                  <Plus />
+                </Button>
+              </div>
+              <Button size="sm" variant="outline" onClick={fit}>
+                <Maximize /> Fit
+              </Button>
+            </div>
           </div>
+          <Legend />
 
+          <div className={cn("grid items-start gap-4", selNode && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
           <div
+            ref={canvasRef}
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest("button,a,input,textarea,[role=menu]")) return;
+              const el = canvasRef.current!;
+              pan.current = { x: e.clientX, y: e.clientY, l: el.scrollLeft, t: el.scrollTop };
+            }}
+            onPointerMove={(e) => {
+              const el = canvasRef.current;
+              if (!pan.current || !el) return;
+              el.scrollLeft = pan.current.l - (e.clientX - pan.current.x);
+              el.scrollTop = pan.current.t - (e.clientY - pan.current.y);
+            }}
+            onPointerUp={() => (pan.current = null)}
+            onPointerLeave={() => (pan.current = null)}
             className={cn(
-              "overflow-x-auto rounded-xl border bg-zinc-50 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] bg-size-[16px_16px] p-5 [contain:inline-size] dark:bg-zinc-900 dark:bg-[radial-gradient(#3f3f46_1px,transparent_1px)]",
+              "max-h-[78vh] min-h-[320px] cursor-grab overflow-auto rounded-xl border bg-zinc-50 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] bg-size-[16px_16px] p-5 [contain:inline-size] active:cursor-grabbing dark:bg-zinc-900 dark:bg-[radial-gradient(#3f3f46_1px,transparent_1px)]",
               editing && "border-amber-300 dark:border-amber-800",
             )}
           >
-            <div className="flex w-max min-w-full flex-col">
+            <div ref={innerRef} style={{ zoom }} className="flex w-max min-w-full flex-col">
               {roots.map((root, ri) => {
                 // Every part this lane reaches, following "starts" arrows (chains can be several parts long).
                 const reach: Part[] = [];
@@ -430,21 +536,54 @@ export function MultiPartWorkflow({
                 walk(root);
                 const nextRoot = roots[ri + 1];
                 const feeder = reach.find((p) => p.feeds?.id === nextRoot?.id);
-                const node = (p: Part, compact?: boolean) => (
-                  <Node
-                    p={p}
-                    compact={compact}
-                    live={live}
-                    editing={editing}
-                    fresh={fresh === p.id}
-                    active={open === p.id}
-                    onOpen={() =>
-                      editing && s.parts.some((x) => x.id === p.id)
-                        ? router.push(`/workflows/${s.id}/parts/${p.id}?edit=1`)
-                        : setOpen(p.id)
-                    }
-                  />
-                );
+                const node = (p: Part, compact?: boolean) =>
+                  expanded.includes(p.id) ? (
+                    <div data-part={p.id} className={cn("flex flex-col rounded-2xl border-2 bg-background/95 shadow-sm", editing ? "border-blue-300 dark:border-blue-800" : "border-zinc-300 dark:border-zinc-700")}>
+                      <div className="border-b px-3 py-2">
+                      {/* Stays in view when a wide part is scrolled sideways. */}
+                      <div className="sticky left-3 flex w-max items-center gap-2">
+                        <span className="grid size-[22px] flex-none place-items-center rounded-full bg-zinc-800 text-[11px] font-semibold text-white dark:bg-zinc-200 dark:text-zinc-900">{p.n}</span>
+                        <span className="text-sm font-semibold">{p.name}</span>
+                        <StartChip p={p} />
+                        <span className="text-xs text-muted-foreground">{countNodes(graphOfPart(p))} steps</span>
+                        <span className="ml-3 flex items-center">
+                          <Button size="icon" variant="ghost" className="size-7" aria-label={`About part ${p.n}`} onClick={() => setOpen(p.id)}>
+                            <Info />
+                          </Button>
+                          {s.parts.some((x) => x.id === p.id) ? (
+                            <Button asChild size="icon" variant="ghost" className="size-7" aria-label={`Open part ${p.n} on its own`}>
+                              <Link href={`/workflows/${s.id}/parts/${p.id}${editing ? "?edit=1" : ""}`}>
+                                <ExternalLink />
+                              </Link>
+                            </Button>
+                          ) : null}
+                          <Button size="sm" variant="ghost" className="h-7" onClick={() => toggle(p.id)}>
+                            <ChevronsDownUp /> Collapse
+                          </Button>
+                        </span>
+                      </div>
+                      </div>
+                      <PartGraph
+                        nodes={graphOfPart(p)}
+                        parts={parts}
+                        editing={editing}
+                        selected={sel?.part === p.id ? sel.node : null}
+                        onSelect={(id) => setSel({ part: p.id, node: id })}
+                        onInsert={(list, i, t) => insertStep(p.id, list, i, t)}
+                      />
+                    </div>
+                  ) : (
+                    <Node
+                      p={p}
+                      compact={compact}
+                      live={live}
+                      editing={editing}
+                      count={countNodes(graphOfPart(p))}
+                      fresh={fresh === p.id}
+                      active={open === p.id}
+                      onOpen={() => toggle(p.id)}
+                    />
+                  );
                 const seen = new Set<string>();
                 // A part, then whatever it starts: one arrow for a single part, a fan for several.
                 const chain = (x: Part, compact?: boolean): React.ReactNode => {
@@ -557,6 +696,25 @@ export function MultiPartWorkflow({
                 </button>
               ) : null}
             </div>
+          </div>
+          {selNode && selPart ? (
+            <div className="lg:sticky lg:top-4">
+              <StepPanel
+                key={selNode.id}
+                node={selNode}
+                before={pathTo(graphOfPart(selPart), selNode.id) ?? []}
+                parts={parts}
+                readOnly={!editing}
+                onChange={(n) => setGraph(selPart.id, (g) => mapNode(g, n.id, () => n))}
+                onDelete={() => {
+                  setGraph(selPart.id, (g) => removeNode(g, selNode.id));
+                  setSel(null);
+                  toast(`Step deleted from part ${selPart.n}`, { description: "Saved as a draft. Publish to use it." });
+                }}
+                onClose={() => setSel(null)}
+              />
+            </div>
+          ) : null}
           </div>
 
           {/* What Turn on / Roll back will do. The button lives in the header only, so there's one primary action. Hidden while editing. */}
@@ -755,9 +913,11 @@ function Node({
   active,
   editing,
   fresh,
+  count,
   onOpen,
 }: {
   p: Part;
+  count?: number;
   live: boolean;
   compact?: boolean;
   active?: boolean;
@@ -811,7 +971,7 @@ function Node({
               ? "Runs when started"
               : "Off"}
         <span className="ml-auto inline-flex items-center gap-2">
-          <span>{p.steps.length} steps</span>
+          <span>{count ?? p.steps.length} steps</span>
           {p.agents.length ? (
             <span className="inline-flex items-center gap-1">
               <Bot className="size-3" />

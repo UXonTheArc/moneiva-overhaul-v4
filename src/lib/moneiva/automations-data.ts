@@ -20,6 +20,7 @@ export type AutomationRow = {
 }
 
 export const AUTOMATIONS: AutomationRow[] = [
+  { id: "pickup-confirmations", href: "/workflows/pickup-confirmations", parts: 6, name: "Pickup confirmations", desc: "Sorts pickup emails, then confirms, cancels or changes each pickup in Acme", agents: "Email and texts, Carrier check calls", trigger: "New email to pickups@example.test, and hourly", status: "live", last: "Couldn't finish, 11:00 AM" },
   { id: "email-classification", href: "/workflows/email-classification", parts: 7, name: "Email classification", desc: "Reads each new email, decides what kind it is, and runs the part for that kind", agents: "Email and texts, OS&D check calls", trigger: "New email to service@example.test", status: "live", last: "2 min ago" },
   { id: "grouping-bols", href: "/workflows/grouping-bols", parts: 5, name: "Grouping BOLs", desc: "One email per carrier for every load that needs a BOL, then follow-ups until each BOL comes back", agents: "Email and texts, Carrier check calls", trigger: "3 schedules: every 15 min, hourly, every 2 hours", status: "off", draft: true, last: "Test runs only" },
   { id: "bol-old", name: "BOL request emails (old)", desc: "Sends one BOL request email per load. Grouping BOLs replaces it.", agents: "Email and texts", trigger: "New load in Acme", status: "live", last: "11 min ago" },
