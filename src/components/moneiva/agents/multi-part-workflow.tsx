@@ -547,16 +547,22 @@ export function MultiPartWorkflow({
                         <StartChip p={p} />
                         <span className="text-xs text-muted-foreground">{countNodes(graphOfPart(p))} steps</span>
                         <span className="ml-3 flex items-center">
-                          <Button size="icon" variant="ghost" className="size-7" aria-label={`About part ${p.n}`} onClick={() => setOpen(p.id)}>
+                          <Button size="icon" variant="ghost" className="size-7" aria-label={`About part ${p.n}`} title="About this part" onClick={() => setOpen(p.id)}>
                             <Info />
                           </Button>
                           {s.parts.some((x) => x.id === p.id) ? (
-                            <Button asChild size="icon" variant="ghost" className="size-7" aria-label={`Open part ${p.n} on its own`}>
+                            <Button asChild size="icon" variant="ghost" className="size-7" aria-label={`Open part ${p.n} full screen`} title="Open this part full screen">
                               <Link href={`/workflows/${s.id}/parts/${p.id}${editing ? "?edit=1" : ""}`}>
                                 <ExternalLink />
                               </Link>
                             </Button>
                           ) : null}
+                          {/* Editing happens right here on the canvas; this just switches the page into edit mode. */}
+                          {editing ? null : (
+                            <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditing(true)}>
+                              <Pencil /> Edit
+                            </Button>
+                          )}
                           <Button size="sm" variant="ghost" className="h-7" onClick={() => toggle(p.id)}>
                             <ChevronsDownUp /> Collapse
                           </Button>
