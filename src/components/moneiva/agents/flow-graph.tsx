@@ -3,6 +3,10 @@
 import { useState } from "react"
 import {
   Bot,
+  BrainCircuit,
+  Code2,
+  Globe,
+  Lock,
   ChevronRight,
   CircleStop,
   Clock,
@@ -29,7 +33,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { NODE_TYPES, outputsOf, subOf, typeName, type Branch, type Cond, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes"
+import { INTERNAL_TYPES, NODE_TYPES, outputsOf, subOf, typeName, type Branch, type Cond, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes"
+import { CAN, ENGINE_AGENTS, MODELS, useRole } from "@/lib/moneiva/roles"
 import type { Part } from "@/lib/moneiva/workflow-parts-data"
 
 // ---------- look ----------
@@ -47,6 +52,22 @@ const LOOK: Record<NodeType, { icon: React.ElementType; tone: string }> = {
   needs: { icon: Inbox, tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
   startPart: { icon: CornerDownRight, tone: "bg-indigo-600 text-white" },
   end: { icon: CircleStop, tone: "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400" },
+  memory: { icon: BrainCircuit, tone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900" },
+  api: { icon: Globe, tone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900" },
+  code: { icon: Code2, tone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900" },
+}
+
+const ENGINE_NAMES = ENGINE_AGENTS.map((e) => e.name)
+/** Steps only the Moneiva team sets up: technical step types, or an AI step that runs on one of Moneiva's own agents. */
+export const isInternal = (n: FNode) => INTERNAL_TYPES.includes(n.type) || ENGINE_NAMES.includes(String(n.cfg.agent ?? ""))
+
+function TeamTag() {
+  const role = useRole()
+  return (
+    <span className="absolute -top-2 right-2 inline-flex items-center gap-1 rounded-md bg-zinc-800 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wide text-white uppercase dark:bg-zinc-200 dark:text-zinc-900">
+      <Lock className="size-2.5" /> {role === "internal" ? "Team only" : "Set up by Moneiva"}
+    </span>
+  )
 }
 
 /** What's missing before a step can run. Shown on the step as an amber pill. */
@@ -197,6 +218,7 @@ function Seq({ items, list, ...props }: GraphProps & { items: FNode[]; list: str
 }
 
 function Joint({ editing, onAdd, last }: { editing: boolean; onAdd: (t: NodeType) => void; last?: boolean }) {
+  const can = CAN[useRole()]
   if (!editing) return <span aria-hidden className="h-5 w-0.5 bg-zinc-300 dark:bg-zinc-600" />
   return (
     <div className="flex flex-col items-center">
@@ -213,7 +235,7 @@ function Joint({ editing, onAdd, last }: { editing: boolean; onAdd: (t: NodeType
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-64">
           <DropdownMenuLabel>Add a step</DropdownMenuLabel>
-          {NODE_TYPES.map((t) => {
+          {NODE_TYPES.filter((t) => !t.internal || can.internalSteps).map((t) => {
             const Icon = LOOK[t.type].icon
             return (
               <DropdownMenuItem key={t.type} onSelect={() => onAdd(t.type)} className="items-start">
@@ -221,7 +243,10 @@ function Joint({ editing, onAdd, last }: { editing: boolean; onAdd: (t: NodeType
                   <Icon className="size-3.5" />
                 </span>
                 <span className="flex flex-col">
-                  <span className="text-sm">{t.name}</span>
+                  <span className="flex items-center gap-1.5 text-sm">
+                    {t.name}
+                    {t.internal ? <span className="rounded bg-zinc-800 px-1 text-[9.5px] font-semibold text-white uppercase dark:bg-zinc-200 dark:text-zinc-900">Team</span> : null}
+                  </span>
                   <span className="text-xs text-muted-foreground">{t.hint}</span>
                 </span>
               </DropdownMenuItem>
@@ -281,7 +306,7 @@ function NodeCard({ n, parts, selected, onClick }: { n: FNode; parts: Part[]; se
         onClick={onClick}
         data-trigger={n.type === "trigger" ? "" : undefined}
         className={cn(
-          "flex w-[236px] items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 text-left shadow-xs transition hover:border-blue-400 hover:shadow-md",
+          "relative flex w-[236px] items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 text-left shadow-xs transition hover:border-blue-400 hover:shadow-md",
           n.type === "trigger" && "border-zinc-400 dark:border-zinc-500",
           n.type === "end" && "w-auto rounded-full py-1.5 shadow-none",
           warn && "border-amber-400",
@@ -296,6 +321,7 @@ function NodeCard({ n, parts, selected, onClick }: { n: FNode; parts: Part[]; se
           <span className={cn("truncate text-[13px] leading-snug font-medium", n.type === "end" && "text-muted-foreground")}>{n.label}</span>
           {n.type !== "end" && n.type !== "trigger" ? <span className="truncate text-[11.5px] text-muted-foreground">{subOf(n, parts)}</span> : null}
         </span>
+        {isInternal(n) ? <TeamTag /> : null}
       </button>
       {pill}
     </div>
@@ -319,7 +345,7 @@ export function StepPanel({
   node,
   before,
   parts,
-  readOnly,
+  readOnly: viewOnly,
   onChange,
   onDelete,
   onClose,
@@ -334,6 +360,10 @@ export function StepPanel({
 }) {
   const [focus, setFocus] = useState<string>("")
   const [kpiOpen, setKpiOpen] = useState(false)
+  const can = CAN[useRole()]
+  // A client can see a step the Moneiva team set up, but not change it.
+  const locked = !can.internalAgents && isInternal(node)
+  const readOnly = viewOnly || locked
   const c = node.cfg
   const set = (k: string, v: FNode["cfg"][string]) => onChange({ ...node, cfg: { ...c, [k]: v } })
   const str = (k: string) => (typeof c[k] === "string" ? (c[k] as string) : "")
@@ -436,7 +466,13 @@ export function StepPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {readOnly ? <p className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground">Viewing. Press Edit canvas to change this step.</p> : null}
+        {locked ? (
+          <p className="flex items-center gap-1.5 border-b bg-zinc-100 px-4 py-2 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+            <Lock className="size-3" /> Set up by the Moneiva team. Ask them if it needs to change.
+          </p>
+        ) : readOnly ? (
+          <p className="border-b bg-muted/50 px-4 py-2 text-xs text-muted-foreground">Viewing. Press Edit canvas to change this step.</p>
+        ) : null}
         <fieldset disabled={readOnly} className="flex flex-col gap-4 px-4 py-4">
           {node.type !== "startPart" ? (
             <div className="flex flex-col gap-1.5">
@@ -456,7 +492,17 @@ export function StepPanel({
 
           {node.type === "agent" ? (
             <>
-              {pick("agent", "Agent", AGENTS, "Pick an agent")}
+              {pick("agent", "Agent", can.internalAgents ? [...AGENTS, ...ENGINE_NAMES] : AGENTS, "Pick an agent")}
+              {can.pickEngine ? (
+                <div className="flex flex-col gap-3 rounded-lg border border-dashed border-zinc-300 bg-muted/40 p-3 dark:border-zinc-700">
+                  <span className="flex items-center justify-between text-xs font-medium">
+                    Runs on
+                    <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wide text-white uppercase dark:bg-zinc-200 dark:text-zinc-900">Team only</span>
+                  </span>
+                  {pick("engine", "AI agent underneath", ENGINE_NAMES, "Same as the agent's")}
+                  {pick("model", "Model", MODELS, MODELS[0])}
+                </div>
+              ) : null}
               {text("ask", "What it should do", "Read the email and…", true)}
               {chips("outputs", "What it hands on")}
             </>
@@ -622,6 +668,26 @@ export function StepPanel({
               {text("note", "Note for the person", "What should they check?", true)}
             </>
           ) : null}
+          {node.type === "memory" ? (
+            <>
+              {text("query", "Search for", "{Sender}")}
+              {chips("outputs", "What it hands on")}
+            </>
+          ) : null}
+          {node.type === "api" ? (
+            <>
+              {pick("method", "Method", ["GET", "POST", "PUT"])}
+              {text("url", "URL", "https://…")}
+              {pick("auth", "Sign in with", ["Saved connection: Carrier API", "API key in Config / Secrets", "None"], "Choose")}
+              {chips("outputs", "Fields it hands on")}
+            </>
+          ) : null}
+          {node.type === "code" ? (
+            <>
+              {text("script", "Script", "return { total: items.length }", true)}
+              {chips("outputs", "What it hands on")}
+            </>
+          ) : null}
           {node.type === "startPart" ? (
             <>
               <div className="flex flex-col gap-1.5">
@@ -645,6 +711,16 @@ export function StepPanel({
           ) : null}
           {node.type === "end" ? <p className="text-xs text-muted-foreground">This path stops here. Nothing else runs for this item.</p> : null}
 
+          {can.runSettings && !["trigger", "end", "startPart", "decision", "switch"].includes(node.type) ? (
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed border-zinc-300 p-3 dark:border-zinc-700">
+              <span className="col-span-2 flex items-center justify-between text-xs font-medium">
+                Run settings
+                <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wide text-white uppercase dark:bg-zinc-200 dark:text-zinc-900">Team only</span>
+              </span>
+              {pick("retries", "Retries", ["None", "1", "2", "3"], "2")}
+              {pick("timeout", "Give up after", ["30 seconds", "2 minutes", "10 minutes"], "2 minutes")}
+            </div>
+          ) : null}
           {node.type !== "trigger" && node.type !== "end" ? (
             <div className="rounded-lg border">
               <button type="button" onClick={() => setKpiOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-medium">

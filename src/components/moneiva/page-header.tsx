@@ -6,6 +6,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ViewModeToggle } from "@/components/moneiva/view-mode"
 import { PageSummary } from "@/components/moneiva/page-summary"
 import { GuideMeButton } from "@/components/moneiva/guide-me"
+import { RoleChip } from "@/components/moneiva/role-switch"
 
 /** The thin bar at the top of the content area: sidebar toggle plus the page name. Sticky, so it stays put when a phone restores scroll on refresh. */
 export function TopBar({ title }: { title: string }) {
@@ -14,7 +15,8 @@ export function TopBar({ title }: { title: string }) {
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
       <span className="text-sm font-medium">{title}</span>
-      <GuideMeButton className="ml-auto" />
+      <RoleChip className="ml-auto" />
+      <GuideMeButton />
       <ViewModeToggle />
     </header>
   )

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { AUTOMATIONS } from "@/lib/moneiva/automations-data"
+import { CAN, useRole } from "@/lib/moneiva/roles"
 import { SUGGESTION, TEMPLATES, multiFlowById, type Part, type Template } from "@/lib/moneiva/workflow-parts-data"
 
 export type Made = { name: string; ids: string[] }
@@ -74,6 +75,7 @@ export function NewWorkflowDialog({
 
 function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () => void; onMade: (m: Made) => void }) {
   const router = useRouter()
+  const can = CAN[useRole()]
   const [step, setStep] = useState<Step>(startWith ?? "pick")
   const [recipe, setRecipe] = useState<Template>(TEMPLATES[0])
   const [picked, setPicked] = useState<string[]>(startWith === "group" ? SUGGESTION.ids : [])
@@ -167,10 +169,11 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
           <ArrowRight className="size-4 flex-none text-blue-700" />
         </button>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Or build it yourself</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => setStep("scratch")} />
+        {/* Clients build with AI and templates; the Moneiva team also starts from scratch or combines (see CAN in roles.ts). */}
+        <div className={cn("grid gap-3", can.scratch || can.combine ? "sm:grid-cols-3" : "grid-cols-1")}>
+          {can.scratch ? <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => setStep("scratch")} /> : null}
           <Choice icon={<LayoutTemplate />} title="Start from a template" sub="Every part is built and wired for you, in the right order." onClick={() => setStep("recipe")} />
-          <Choice icon={<Link2 />} title="Combine workflows you have" sub="Workflows that already work together become parts of one workflow." onClick={() => setStep("group")} />
+          {can.combine ? <Choice icon={<Link2 />} title="Combine workflows you have" sub="Workflows that already work together become parts of one workflow." onClick={() => setStep("group")} /> : null}
         </div>
       </>
     )

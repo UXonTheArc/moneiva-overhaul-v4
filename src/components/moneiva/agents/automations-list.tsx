@@ -26,6 +26,7 @@ import { MenuItem } from "./menus"
 import { useQuery } from "./use-query"
 import { NewWorkflowDialog, type Made } from "./new-workflow"
 import { SUGGESTION } from "@/lib/moneiva/workflow-parts-data"
+import { CAN, useRole } from "@/lib/moneiva/roles"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
 
@@ -39,6 +40,7 @@ export function AutomationsList() {
   const [dialog, setDialog] = useState<null | "new" | "group">(null)
   const [made, setMade] = useState<Made[]>([])
   const [hideTip, setHideTip] = useState(false)
+  const canCombine = CAN[useRole()].combine
   const joined = made.some((m) => SUGGESTION.ids.every((id) => m.ids.includes(id)))
   // Workflows joined into a new one become its parts, so they leave the list.
   const madeRows: AutomationRow[] = made.map((m) => ({
@@ -82,7 +84,7 @@ export function AutomationsList() {
         }
       />
 
-      {!hideTip && !joined ? (
+      {canCombine && !hideTip && !joined ? (
         // Moneiva noticed two workflows that already hand work to each other.
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
           <Sparkles className="size-4 flex-none" />

@@ -46,6 +46,8 @@ import { LEARNING_IDS } from "@/lib/moneiva/agents-data"
 import { inboxItems } from "@/lib/moneiva/inbox-data"
 import { ACTIVITY } from "@/lib/moneiva/activity-data"
 import { cn } from "@/lib/utils"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { RoleMenuItems } from "@/components/moneiva/role-switch"
 
 const FAILS = ACTIVITY.filter((r) => r.status === "fail").length
 
@@ -162,6 +164,8 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
             <SidebarMenuButton size="lg">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-xs font-semibold text-gray-600">
                 TM
@@ -172,6 +176,11 @@ export function AppSidebar() {
               </span>
               <ChevronsUpDown className="ml-auto text-muted-foreground" />
             </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-72">
+              <RoleMenuItems />
+            </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

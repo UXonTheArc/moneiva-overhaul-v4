@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea"
 import type { AgentKind } from "@/lib/moneiva/agents-data"
 import { KINDS, PROFILE_OPTIONS, STEP_COLOR } from "@/lib/moneiva/agents-extra-data"
 import { cn } from "@/lib/utils"
+import { CAN, ENGINE_AGENTS, MODELS, useRole } from "@/lib/moneiva/roles"
 
 import { KindIcon } from "./kind-icon"
 
@@ -105,6 +106,28 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
   const [start, setStart] = useState<Start>("workflow")
   const [schedule, setSchedule] = useState(SCHEDULES[0])
   const [made, setMade] = useState(0)
+  // Moneiva team only: the AI agent and model that run underneath. Clients never see these.
+  const can = CAN[useRole()]
+  const [engine, setEngine] = useState("")
+  const [model, setModel] = useState(MODELS[0])
+  const engineFor = (k: AgentKind) => (k === "email" ? "Email reader" : k === "files" ? "Document reader" : "Voice S2S")
+  const engineNow = engine || engineFor(kind)
+  const engineBox = can.pickEngine ? (
+    <div className="flex flex-col gap-3 rounded-lg border border-dashed border-zinc-300 bg-muted/40 p-3 dark:border-zinc-700">
+      <span className="flex items-center justify-between text-xs font-medium">
+        Runs on
+        <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase dark:bg-zinc-200 dark:text-zinc-900">Moneiva team only</span>
+      </span>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field id="na-engine" label="AI agent underneath">
+          <Pick id="na-engine" value={engineNow} onChange={setEngine} options={ENGINE_AGENTS.map((e) => e.name)} />
+        </Field>
+        <Field id="na-model" label="Model">
+          <Pick id="na-model" value={model} onChange={setModel} options={MODELS} />
+        </Field>
+      </div>
+    </div>
+  ) : null
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
@@ -322,6 +345,7 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
             </dd>
           </div>
         </dl>
+        {engineBox}
         <div className="flex gap-2">
           <Input
             aria-label="Ask for a change"
@@ -492,6 +516,7 @@ function Wizard({ onClose, onCreated }: { onClose: () => void; onCreated?: (a: C
               <Pick id="na-voice" value={voice} onChange={setVoice} options={PROFILE_OPTIONS.voice} />
             </Field>
           ) : null}
+          {engineBox}
         </div>
       ) : null}
 

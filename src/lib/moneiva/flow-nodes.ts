@@ -18,6 +18,10 @@ export type NodeType =
   | "needs"
   | "startPart"
   | "end"
+  // Moneiva team only
+  | "api"
+  | "code"
+  | "memory"
 
 export type Cond = { v: string; op: string; val: string }
 export type Branch = { id: string; label: string; value?: string; nodes: FNode[] }
@@ -31,7 +35,7 @@ export type FNode = {
   warn?: string
 }
 
-export const NODE_TYPES: { type: NodeType; name: string; hint: string }[] = [
+export const NODE_TYPES: { type: NodeType; name: string; hint: string; internal?: boolean }[] = [
   { type: "agent", name: "AI agent", hint: "An agent reads, writes, calls or decides" },
   { type: "decision", name: "Decision", hint: "Yes or no, then two paths" },
   { type: "switch", name: "Switch", hint: "One path per value, plus a default" },
@@ -44,7 +48,11 @@ export const NODE_TYPES: { type: NodeType; name: string; hint: string }[] = [
   { type: "needs", name: "Send to Needs you", hint: "A person takes it from here" },
   { type: "startPart", name: "Start another part", hint: "Hand work to a part of this workflow" },
   { type: "end", name: "End", hint: "Stop this path" },
+  { type: "memory", name: "Search memory", hint: "What Moneiva knows about this sender or load", internal: true },
+  { type: "api", name: "Call an API", hint: "Any system with an API", internal: true },
+  { type: "code", name: "Run a script", hint: "Reshape data between steps", internal: true },
 ]
+export const INTERNAL_TYPES: NodeType[] = NODE_TYPES.filter((t) => t.internal).map((t) => t.type)
 export const typeName = (t: NodeType) => (t === "trigger" ? "Starts when" : NODE_TYPES.find((x) => x.type === t)?.name ?? t)
 
 /** What a node hands to the steps after it. These are the variables you can drop into later steps. */
@@ -55,6 +63,9 @@ export function outputsOf(n: FNode): string[] {
       return ["Run ID", "Run link", "Started at", ...list("gets")]
     case "agent":
     case "lookup":
+    case "api":
+    case "code":
+    case "memory":
       return [...list("outputs"), "Step link"]
     case "loop":
       return ["Current item", "Item number", "Total items", ...list("fields")]
@@ -94,6 +105,12 @@ export function subOf(n: FNode, parts: Part[] = []): string {
       return `Wait ${c.for || ""}`
     case "needs":
       return "Send to Needs you"
+    case "memory":
+      return `Search memory · ${c.query || "…"}`
+    case "api":
+      return `${c.method || "GET"} ${c.url || "Add a URL"}`
+    case "code":
+      return "Run a script"
     case "startPart": {
       const p = parts.find((x) => x.id === c.part)
       return p ? `Starts part ${p.n}${c.how ? `, ${c.how}` : ""}` : "Pick a part"
@@ -118,7 +135,8 @@ const start = (part: string, how = "") => N("startPart", "", { part, how })
 const PICKUP: Record<string, FNode[]> = {
   sort: [
     N("trigger", "New email to pickups@", { when: "New email to pickups@example.test", gets: ["Email subject", "Email body", "Sender", "Attachments"] }),
-    N("agent", "Sort the pickup email", { agent: "Email and texts", ask: "Read the email and say which kind of pickup message it is: confirmation, cancellation, change, or something else.", outputs: ["Category", "Confidence"] }),
+    N("memory", "Look up the sender's history", { query: "{Sender}", outputs: ["Usual loads", "Past situations", "Notes"] }),
+    N("agent", "Sort the pickup email", { agent: "Email and texts", engine: "Classifier", ask: "Read the email and say which kind of pickup message it is: confirmation, cancellation, change, or something else.", outputs: ["Category", "Confidence"] }),
     N("decision", "Is it sure about the kind?", { conds: C("Confidence", "is at least", "80%") }, yesNo(
       [
         N("switch", "Which kind of pickup email?", { field: ["Category"] }, [
@@ -160,6 +178,7 @@ const PICKUP: Record<string, FNode[]> = {
             N("decision", "Is pickup date today?", { conds: C("Pickup date (Acme)", "is", "today") }, yesNo(
               [N("email", "Confirm today's pickup", { to: "{Sender}", subject: "Pickup {Pickup number} confirmed for today", body: "Hi, pickup {Pickup number} for PRO {PRO number} is confirmed for today at {Pickup facility}.", writer: "Email and texts" })],
               [
+                N("api", "Check the carrier's tracking", { method: "GET", url: "carrier-api.example.test/pickups/{Pickup number}", outputs: ["Driver assigned", "ETA"] }),
                 N("update", "Mark it confirmed", { action: "Set pickup to Confirmed", input: "{Pickup number}" }),
                 N("email", "Confirm the pickup date", { to: "{Sender}", subject: "Pickup {Pickup number} confirmed", body: "Your pickup is confirmed for {Pickup date (Acme)}.", writer: "Email and texts" }),
               ]
