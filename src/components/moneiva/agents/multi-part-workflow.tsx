@@ -199,7 +199,7 @@ export function MultiPartWorkflow({
     ...scheduled.map((p) => ({
       id: p.id,
       label: `Stop part ${p.n}`,
-      sub: `${p.name} · runs already started finish`,
+      sub: `${p.name} · work in progress finishes first`,
     })),
     ...(s.replaces
       ? [
@@ -734,8 +734,8 @@ export function MultiPartWorkflow({
                   <span className="text-[13px] text-muted-foreground">
                     {live && phase === "idle"
                       ? s.replaces
-                        ? "If something goes wrong, Roll back (top right) stops each lane and puts the old workflow back."
-                        : "If something goes wrong, Roll back (top right) stops it. Runs already started finish."
+                        ? "If something goes wrong, Roll back (top right) stops each lane and puts the old workflow back. Work already in progress finishes first. New work goes back to the old workflow."
+                        : "If something goes wrong, Roll back (top right) stops it. Work already in progress finishes first. No new work starts until you turn it on again."
                       : `Turn on (top right) does ${onSteps.length === 1 ? "this step" : `these ${onSteps.length} steps`} for you${onSteps.length === 1 ? "" : ", in this order"}. The other parts have no start of their own; they run when another part starts them.`}
                   </span>
                 </div>
