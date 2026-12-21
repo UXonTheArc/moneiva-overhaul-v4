@@ -11,6 +11,7 @@ import {
   Info,
   Maximize,
   Minus,
+  ScanSearch,
   Bot,
   Check,
   Clock,
@@ -160,6 +161,36 @@ export function MultiPartWorkflow({
     const w = inner.scrollWidth / zoom;
     const h = inner.scrollHeight / zoom;
     setZoom(Math.max(0.3, Math.min(1, (el.clientWidth - 40) / w, (el.clientHeight - 40) / h)));
+  };
+  // Double-click a part (or its zoom button) to fill the canvas with it.
+  const zoomNow = useRef(zoom);
+  useEffect(() => {
+    zoomNow.current = zoom;
+  }, [zoom]);
+  const focusPart = (id: string) => {
+    setExpanded((e) => (e.includes(id) ? e : [...e, id]));
+    const frameOf = () => canvasRef.current?.querySelector<HTMLElement>(`[data-part="${id}"]`);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = canvasRef.current;
+        const frame = frameOf();
+        if (!el || !frame) return;
+        const r = frame.getBoundingClientRect();
+        const w = r.width / zoomNow.current;
+        const h = r.height / zoomNow.current;
+        setZoom(Math.max(0.3, Math.min(1.2, (el.clientWidth - 40) / w, (el.clientHeight - 40) / h)));
+        requestAnimationFrame(() => {
+          const f = frameOf()?.getBoundingClientRect();
+          const c = el.getBoundingClientRect();
+          if (!f) return;
+          el.scrollTo({
+            top: el.scrollTop + f.top - c.top - 20,
+            left: el.scrollLeft + f.left - c.left - Math.max(20, (c.width - f.width) / 2),
+            behavior: "smooth",
+          });
+        });
+      }),
+    );
   };
   const selPart = sel ? parts.find((p) => p.id === sel.part) : undefined;
   const selNode = sel && selPart ? findNode(graphOfPart(selPart), sel.node) : undefined;
@@ -538,7 +569,14 @@ export function MultiPartWorkflow({
                 const feeder = reach.find((p) => p.feeds?.id === nextRoot?.id);
                 const node = (p: Part, compact?: boolean) =>
                   expanded.includes(p.id) ? (
-                    <div data-part={p.id} className={cn("flex flex-col rounded-2xl border-2 bg-background/95 shadow-sm", editing ? "border-blue-300 dark:border-blue-800" : "border-zinc-300 dark:border-zinc-700")}>
+                    <div
+                      data-part={p.id}
+                      title="Double-click to zoom to this part"
+                      onDoubleClick={(e) => {
+                        if ((e.target as HTMLElement).closest("button,a,input,textarea")) return;
+                        focusPart(p.id);
+                      }}
+                      className={cn("flex flex-col rounded-2xl border-2 bg-background/95 shadow-sm", editing ? "border-blue-300 dark:border-blue-800" : "border-zinc-300 dark:border-zinc-700")}>
                       <div className="border-b px-3 py-2">
                       {/* Stays in view when a wide part is scrolled sideways. */}
                       <div className="sticky left-3 flex w-max items-center gap-2">
@@ -547,6 +585,9 @@ export function MultiPartWorkflow({
                         <StartChip p={p} />
                         <span className="text-xs text-muted-foreground">{countNodes(graphOfPart(p))} steps</span>
                         <span className="ml-3 flex items-center">
+                          <Button size="icon" variant="ghost" className="size-7" aria-label={`Zoom to part ${p.n}`} title="Zoom to this part (or double-click it)" onClick={() => focusPart(p.id)}>
+                            <ScanSearch />
+                          </Button>
                           <Button size="icon" variant="ghost" className="size-7" aria-label={`About part ${p.n}`} title="About this part" onClick={() => setOpen(p.id)}>
                             <Info />
                           </Button>
@@ -588,6 +629,7 @@ export function MultiPartWorkflow({
                       fresh={fresh === p.id}
                       active={open === p.id}
                       onOpen={() => toggle(p.id)}
+                      onFocusPart={() => focusPart(p.id)}
                     />
                   );
                 const seen = new Set<string>();
@@ -921,9 +963,11 @@ function Node({
   fresh,
   count,
   onOpen,
+  onFocusPart,
 }: {
   p: Part;
   count?: number;
+  onFocusPart?: () => void;
   live: boolean;
   compact?: boolean;
   active?: boolean;
@@ -936,6 +980,8 @@ function Node({
     <button
       type="button"
       onClick={onOpen}
+      onDoubleClick={onFocusPart}
+      title="Click to expand. Double-click to zoom to it."
       className={cn(
         "group relative flex flex-col gap-1.5 rounded-xl border bg-card text-left shadow-xs transition hover:shadow-md",
         compact ? "w-[250px] px-3 py-2.5" : "w-[260px] px-3.5 py-3",
